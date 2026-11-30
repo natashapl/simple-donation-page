@@ -131,6 +131,14 @@ I created Simple Donation Page out of a personal need for a customizable, self-h
 
 Throughout development, I collaborated with Claude Code and ChatGPT on implementation, architecture, testing and documentation while guiding the design, user experience and technical requirements.
 
+## Support this project
+
+Simple Donation Page is free and open source. If you find this project useful or would simply like to support me and my continued development of open-source projects, contributions are greatly appreciated.
+
+[Support me](https://support.natashasworld.com/)
+
+Contributions are entirely optional.
+
 ## License
 
 [MIT](LICENSE). The fonts in `src/assets/fonts/` keep their own SIL Open Font License, included in each font's folder.
