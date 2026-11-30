@@ -35,5 +35,6 @@
     "image": "photos/social-card.jpg",
     "imageAlt": "Illustration of raised garden beds",
     "favicon": "favicon.svg"
-  }
+  },
+  "appearance": { "theme": "light" }
 }
