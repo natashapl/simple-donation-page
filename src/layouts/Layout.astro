@@ -1,0 +1,59 @@
+---
+import { Font, fontData, getImage } from 'astro:assets';
+import { config, socialImage, themeCss, themeScript } from 'virtual:site';
+import '../styles/global.css';
+
+const { site, page, recipient, appearance, seo } = config;
+const title = seo.title ?? page.title;
+const description = seo.description ?? `${page.title} · ${recipient.name}`;
+const withSlash = (value: string) => value.replace(/\/?$/, '/');
+const favicon = seo.favicon ? `${withSlash(import.meta.env.BASE_URL)}${seo.favicon}` : 'data:,';
+// Social sites need a full address for the image, so it waits for one.
+const card =
+  site.url && socialImage
+    ? await getImage({
+        src: socialImage,
+        width: Math.min(1200, socialImage.width),
+        format: 'jpg',
+      })
+    : null;
+const image = card ? new URL(card.src, site.url).href : null;
+// Each family lists its upright Latin file first, which every page needs. Other
+// subsets and italics load only if the text calls for them.
+const preloads = (['--font-heading', '--font-body'] as const).flatMap(
+  (family) => fontData[family]?.[0]?.src[0]?.url ?? [],
+);
+---
+
+<!doctype html>
+<html lang={site.language} data-theme={appearance.theme === 'system' ? null : appearance.theme}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Stops browsers looking up linked sites, payment sites included, before a visit. -->
+    <meta http-equiv="x-dns-prefetch-control" content="off" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {seo.noindex && <meta name="robots" content="noindex" />}
+    {site.url && <link rel="canonical" href={site.url} />}
+    <link rel="icon" href={favicon} />
+    <meta property="og:type" content="website" />
+    {site.url && <meta property="og:url" content={site.url} />}
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {site.name && <meta property="og:site_name" content={site.name} />}
+    {image && <meta property="og:image" content={image} />}
+    {image && seo.imageAlt && <meta property="og:image:alt" content={seo.imageAlt} />}
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    <script is:inline set:html={themeScript} />
+    {preloads.map((href) => (
+      <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />
+    ))}
+    <style is:inline set:html={themeCss}></style>
+    <Font cssVariable="--font-heading" />
+    <Font cssVariable="--font-body" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

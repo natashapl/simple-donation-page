@@ -1,0 +1,9 @@
+---
+/** Recent donations of a tracked page. Shown only once there is something in it. */
+import { strings } from '../core/strings.ts';
+---
+
+<section class="recent" aria-labelledby="recent-heading" data-recent hidden>
+  <h2 id="recent-heading">{strings.recentDonations}</h2>
+  <ul role="list"></ul>
+</section>

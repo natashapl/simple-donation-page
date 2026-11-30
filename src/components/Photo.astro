@@ -1,0 +1,31 @@
+---
+import { Picture } from 'astro:assets';
+import type { photos } from 'virtual:site';
+
+interface Props {
+  photo: (typeof photos)[number];
+  class: string;
+  /** The first photo is usually the largest paint, so it loads first. */
+  priority?: boolean;
+}
+
+const { photo, class: className, priority = false } = Astro.props;
+const { image, alt } = photo;
+const widths = [...new Set([400, 640, 800, 1080, 1400].map((w) => Math.min(w, image.width)))];
+const width = Math.min(800, image.width);
+---
+
+<figure class={className}>
+  <Picture
+    src={image}
+    alt={alt}
+    formats={['avif', 'webp']}
+    widths={widths}
+    sizes="(min-width: 50rem) min(44rem, 61vw), calc(100vw - 2.5rem)"
+    width={width}
+    height={Math.round((image.height * width) / image.width)}
+    loading={priority ? 'eager' : 'lazy'}
+    fetchpriority={priority ? 'high' : 'auto'}
+    decoding={priority ? 'auto' : 'async'}
+  />
+</figure>

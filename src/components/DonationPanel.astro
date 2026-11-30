@@ -1,0 +1,58 @@
+---
+/** Progress, the donation link, what to know before giving, and sharing. */
+import { config } from 'virtual:site';
+import { strings } from '../core/strings.ts';
+import type { FigureSettings } from '../core/figures.ts';
+import type { ProgressView } from '../core/view.ts';
+import Donate from './Donate.astro';
+import LiveProgress from './LiveProgress.astro';
+import Share from './Share.astro';
+
+interface Props {
+  /** Totals typed into the settings, on a basic page. */
+  progress: ProgressView | null;
+  /** How to show fetched totals, on a tracked page. */
+  live: FigureSettings | null;
+}
+
+const { progress, live } = Astro.props;
+const titled = progress !== null || live !== null;
+---
+
+<section
+  class="panel"
+  aria-labelledby={titled ? 'progress-heading' : undefined}
+  aria-label={titled ? undefined : strings.donate}
+>
+  {live && <LiveProgress settings={live} />}
+  {progress && (
+    <>
+      <h2 class="eyebrow" id="progress-heading">
+        {progress.heading}
+      </h2>
+      <p class="amount">{progress.amount}</p>
+      <p class="caption">{progress.caption}</p>
+      {progress.bar && (
+        <progress
+          class="bar"
+          max={progress.bar.max}
+          value={progress.bar.value}
+          aria-label={strings.progressLabel}
+          aria-describedby="progress-status"
+        >
+          {progress.status}
+        </progress>
+      )}
+      {(progress.status || progress.count) && (
+        <p class="stats">
+          {progress.status && <span id="progress-status">{progress.status}</span>}
+          {progress.count && <span>{progress.count}</span>}
+        </p>
+      )}
+      {progress.difference && <p class="difference">{progress.difference}</p>}
+      {progress.asOf && <p class="as-of">{progress.asOf}</p>}
+    </>
+  )}
+  <Donate />
+  {config.sections.share && <Share />}
+</section>

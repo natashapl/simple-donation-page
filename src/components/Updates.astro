@@ -1,0 +1,20 @@
+---
+import { config, updates } from 'virtual:site';
+import { strings } from '../core/strings.ts';
+import { formatDate } from '../core/text.ts';
+---
+
+<section class="updates" aria-labelledby="updates-heading">
+  <h2 id="updates-heading">{strings.updates}</h2>
+  {updates.map(({ title, date, Content }) => (
+    <article class="update">
+      <h3>{title}</h3>
+      <p class="update__date">
+        <time datetime={date}>{formatDate(date, config.site.locale)}</time>
+      </p>
+      <div class="prose">
+        <Content />
+      </div>
+    </article>
+  ))}
+</section>

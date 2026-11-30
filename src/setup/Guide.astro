@@ -1,0 +1,40 @@
+---
+/** One of the project's guides, shown inside the setup tool. */
+import SetupLayout from './SetupLayout.astro';
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<SetupLayout title={title}>
+  <div class="prose">
+    <slot />
+  </div>
+</SetupLayout>
+
+<script>
+  // The guides link to each other as files. The ones shown here are pages; other
+  // project files have no address in this tool, so they are named instead.
+  const PAGES: Record<string, string> = {
+    'setup.md': '/setup/help',
+    'tracked-setup.md': '/setup/tracking',
+    'publishing.md': '/setup/publishing',
+  };
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.prose a[href]')) {
+    const href = link.getAttribute('href') ?? '';
+    if (/^(#|\/|[a-z]+:)/i.test(href)) continue;
+    const [file = '', topic] = href.split('#');
+    const page = PAGES[file];
+    if (page) {
+      link.setAttribute('href', topic ? `${page}#${topic}` : page);
+      continue;
+    }
+    const location = file.startsWith('../') ? file.slice(3) : `docs/${file}`;
+    const text = link.textContent;
+    const note = text.includes(location) ? '' : ` (${location} in your project folder)`;
+    link.replaceWith(...link.childNodes, note);
+  }
+</script>

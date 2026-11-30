@@ -1,0 +1,70 @@
+---
+/**
+ * The donation actions are ordinary links: they need no script, and nothing
+ * contacts PayPal or Cash App until the donor opens one.
+ */
+import { config } from 'virtual:site';
+import { strings } from '../core/strings.ts';
+import { donationAction, offeredProviders } from '../core/view.ts';
+import ExternalIcon from './ExternalIcon.astro';
+import ShieldIcon from './ShieldIcon.astro';
+
+const action = donationAction(config);
+const offered = offeredProviders(config);
+const both = offered.length > 1;
+const [main = 'paypal'] = offered;
+---
+
+<div class="donate">
+  {action.kind === 'links' ? (
+    <>
+      {action.links.map((link, index) => {
+        const text = strings.providers[link.provider];
+        return (
+          <div class="donate__way">
+            <a
+              class:list={[
+                'button button--wide button--pay',
+                index === 0 ? 'button--primary' : 'button--secondary',
+              ]}
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-describedby={text.paymentNote ? 'donate-note donate-notice' : 'donate-notice'}
+            >
+              {link.label}
+              <ExternalIcon />
+            </a>
+            {text.options && <p class="donate__info">{text.options}</p>}
+            {text.paymentNote && (
+              <p class="donate__note" id="donate-note">
+                {text.paymentNote}
+              </p>
+            )}
+          </div>
+        );
+      })}
+      <p class="donate__notice" id="donate-notice">
+        {both ? strings.linksOpen : strings.providers[main].opens}
+      </p>
+    </>
+  ) : (
+    <p class="donate__demo">{strings.demoNotice}</p>
+  )}
+</div>
+<div class="donor-privacy">
+  <p class="donor-privacy__heading">
+    <ShieldIcon />
+    <strong>{strings.privacyHeading}</strong>
+  </p>
+  {config.sections.recognition ? (
+    <>
+      <p>{strings.nameInvite}</p>
+      <p class="donor-privacy__phrase">{strings.providers[main].namePhrase}</p>
+      {both && <p>{strings.nameWithBoth}</p>}
+      <p>{strings.namesReviewed}</p>
+    </>
+  ) : (
+    <p>{strings.namesNotShown}</p>
+  )}
+</div>

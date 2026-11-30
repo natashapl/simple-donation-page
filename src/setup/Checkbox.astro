@@ -1,0 +1,31 @@
+---
+interface Props {
+  path: string;
+  label: string;
+  help?: string;
+  /** "tracked" stores the installation mode rather than true or false. */
+  kind?: 'boolean' | 'tracked';
+}
+
+const { path, label, help, kind = 'boolean' } = Astro.props;
+const id = `f-${path.replaceAll('.', '-')}`;
+---
+
+<div class="field" data-field={path}>
+  <label class="choice" for={id}>
+    <input
+      id={id}
+      type="checkbox"
+      data-path={path}
+      data-kind={kind}
+      aria-describedby={help ? `${id}-help` : undefined}
+    />
+    <span>{label}</span>
+  </label>
+  {help && (
+    <p class="field__help" id={`${id}-help`}>
+      {help}
+    </p>
+  )}
+  <p class="field__error" id={`${id}-error`} hidden></p>
+</div>

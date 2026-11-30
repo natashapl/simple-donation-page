@@ -1,0 +1,62 @@
+---
+import { config } from 'virtual:site';
+import { strings } from '../core/strings.ts';
+import { donationAction, figureSettings } from '../core/view.ts';
+
+const { links, sections, appearance } = config;
+const items = [
+  ...(links.contact ? [{ label: strings.contact, url: links.contact }] : []),
+  ...links.social,
+];
+// A demonstration has no donation link, so says nothing about using one.
+const action = donationAction(config);
+const services =
+  action.kind === 'links' ? action.links.map((link) => strings.providers[link.provider]) : [];
+const tracked = config.mode === 'tracked';
+// Only a page that shows fetched totals keeps a copy of them.
+const keepsTotals = tracked && figureSettings(config) !== null;
+let stored: string | null = appearance.themeToggle ? strings.privacyTheme : null;
+if (keepsTotals) {
+  stored = appearance.themeToggle ? strings.privacyTotalsAndTheme : strings.privacyTotals;
+}
+const notice = [
+  ...services.map((service) => service.paymentMethods),
+  ...(services.length > 0 ? [strings.noCardData] : []),
+  strings.privacyNoTracking,
+  ...services.flatMap((service) => [service.privacyLink, service.privacyOrganizer]),
+  ...(sections.recentDonations ? [strings.privacyListed] : []),
+  sections.recognition ? strings.privacyNames : strings.namesNotShown,
+  ...(tracked ? [strings.privacyGoogle, strings.privacyRecords] : []),
+  ...(stored ? [stored] : []),
+  strings.privacyHost,
+];
+---
+
+<footer class="footer">
+  <details class="privacy-notice">
+    <summary>{strings.privacySummary}</summary>
+    {notice.map((paragraph) => (
+      <p>{paragraph}</p>
+    ))}
+  </details>
+  {items.length > 0 && (
+    <nav aria-label={strings.footerLinks}>
+      <ul role="list">
+        {items.map((item) => (
+          <li>
+            <a target="_blank" href={item.url}>
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )}
+  {sections.attribution && (
+    <p class="attribution">
+      <a target="_blank" href="https://github.com/natashapl/simple-donation-page">
+        {strings.attribution}
+      </a>
+    </p>
+  )}
+</footer>

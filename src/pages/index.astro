@@ -1,0 +1,70 @@
+---
+import { config, photos, Story, totalsUrl, updates } from 'virtual:site';
+import DonationPanel from '../components/DonationPanel.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import LiveRecent from '../components/LiveRecent.astro';
+import Photo from '../components/Photo.astro';
+import PhotoSlider from '../components/PhotoSlider.astro';
+import RecentDonations from '../components/RecentDonations.astro';
+import Updates from '../components/Updates.astro';
+import { strings } from '../core/strings.ts';
+import { donationViews, figureSettings, progressView } from '../core/view.ts';
+import Layout from '../layouts/Layout.astro';
+
+// A tracked page fetches its figures; a basic one has them from the settings.
+const live = totalsUrl
+  ? {
+      endpoint: totalsUrl,
+      currency: config.site.currency,
+      locale: config.site.locale,
+      totals: figureSettings(config),
+      // The spreadsheet chooses what to send; the page may show less.
+      recognition: config.sections.recognition,
+      recentCount: config.sections.recentDonations ? config.sections.recentCount : 0,
+    }
+  : null;
+const progress = live ? null : progressView(config);
+const donations = live ? [] : donationViews(config);
+const [hero] = photos;
+const hasContent = Story !== null || updates.length > 0;
+// With nothing for the wide column, the panel stands alone in a narrow one.
+const single = !hero && !hasContent;
+---
+
+<Layout>
+  <a class="skip-link" href="#main">
+    {strings.skipToContent}
+  </a>
+  <div class="page">
+    <Header />
+    <main id="main" tabindex="-1">
+      <h1 class="headline">{config.page.title}</h1>
+      <div
+        class:list={['layout', single && 'layout--single', !hero && 'layout--no-hero']}
+        data-live={live ? JSON.stringify(live) : undefined}
+      >
+        {/* Source order matches the single-column order on small screens. */}
+        {photos.length > 1 ? (
+          <PhotoSlider photos={photos} />
+        ) : (
+          hero && <Photo class="hero" photo={hero} priority />
+        )}
+        <DonationPanel progress={progress} live={live?.totals ?? null} />
+        {hasContent && (
+          <div class="content">
+            {Story && (
+              <div class="prose">
+                <Story />
+              </div>
+            )}
+            {updates.length > 0 && <Updates />}
+          </div>
+        )}
+        {donations.length > 0 && <RecentDonations donations={donations} />}
+        {live && config.sections.recentDonations && <LiveRecent />}
+      </div>
+    </main>
+    <Footer />
+  </div>
+</Layout>

@@ -1,0 +1,716 @@
+---
+import { PALETTES, PALETTE_IDS, TOKENS } from '../../../core/appearance/palettes.ts';
+import { TITLE_SIZES, TITLE_SIZE_IDS } from '../../../core/appearance/title.ts';
+import { TYPOGRAPHY, TYPOGRAPHY_IDS } from '../../../core/appearance/typography.ts';
+import Checkbox from '../../Checkbox.astro';
+import Field from '../../Field.astro';
+import Help from '../../Help.astro';
+import SetupLayout from '../../SetupLayout.astro';
+
+const MODES = [
+  ['light', 'Light theme'],
+  ['dark', 'Dark theme'],
+] as const;
+// "surfaceAlt" is shown as "surface alt".
+const words = (token: string) => token.replace(/[A-Z]/g, (l) => ` ${l.toLowerCase()}`);
+const SWATCHES = ['background', 'surface', 'surfaceAlt', 'accent', 'text'] as const;
+const PHOTO_TYPES = 'image/jpeg,image/png,image/webp,image/avif';
+const METHODS = [
+  ['paypal', 'PayPal'],
+  ['cashapp', 'Cash App'],
+  ['both', 'PayPal and Cash App'],
+] as const;
+// In page order. Each is the id of a section below.
+const SECTIONS = [
+  ['section-page', 'Website details'],
+  ['section-story', 'Story'],
+  ['section-photos', 'Photos'],
+  ['goal', 'Fundraising goal'],
+  ['section-donations', 'Donations so far'],
+  ['section-payments', 'Payment methods'],
+  ['section-links', 'Contact and social links'],
+  ['section-sections', 'Display options'],
+  ['section-appearance', 'Appearance'],
+  ['section-tracking', 'Automatic donation tracking'],
+  ['section-save', 'Save'],
+] as const;
+const FORMATS = [
+  ['heading', 'Heading'],
+  ['bold', 'Bold'],
+  ['italic', 'Italic'],
+  ['list', 'List'],
+  ['link', 'Link'],
+] as const;
+---
+
+<SetupLayout title="Set up your donation website" setupKey={process.env['SETUP_SESSION_KEY'] ?? ''}>
+  <h1>Set up your donation website</h1>
+  <p>
+    Customize your donation website using the options below. All changes are made locally on your
+    computer.
+  </p>
+  <p>
+    You are editing the folder <code id="folder">site</code>.
+  </p>
+  <p id="folder-note" class="setup__notice" hidden>
+    This is the project's own <code>site</code> folder. That is right for a private copy. If you
+    share this code publicly, do not save a real PayPal address or personal photos here: the guide
+    explains how to use a private folder.
+  </p>
+  <Help topic="before-you-start" label="Read the setup guide" />
+  <noscript>
+    <p>
+      <strong>The setup tool needs JavaScript.</strong>
+    </p>
+  </noscript>
+
+  <nav class="contents" aria-labelledby="contents-heading">
+    <h2 id="contents-heading">On this page</h2>
+    <ul role="list">
+      {SECTIONS.map(([id, text]) => (
+        <li data-section={id}>
+          <a href={`#${id}`}>{text}</a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+
+  <section class="setup__start" aria-labelledby="start-heading">
+    <h2 id="start-heading">Configuration</h2>
+    <div class="field">
+      <label for="import">Import an existing configuration (optional)</label>
+      <p class="field__help" id="import-help">
+        Your current configuration is already loaded. Import a configuration file to use different
+        settings.
+      </p>
+      <input
+        id="import"
+        type="file"
+        accept=".json,application/json"
+        aria-describedby="import-help"
+      />
+    </div>
+    <p>
+      <button type="button" class="button" id="reset">
+        Reset to defaults
+      </button>
+    </p>
+  </section>
+
+  <div
+    id="problems"
+    class="setup__problems"
+    tabindex="-1"
+    aria-labelledby="problems-heading"
+    hidden
+  >
+    <h2 id="problems-heading">Fix these before saving</h2>
+    <ul></ul>
+  </div>
+  <div id="warnings" class="setup__warnings" hidden>
+    <h2 id="warnings-heading">Review before publishing</h2>
+    <ul></ul>
+  </div>
+
+  <form id="settings" novalidate inert>
+    <fieldset id="section-page" tabindex="-1">
+      <legend>Website details</legend>
+      <Help topic="website-details" label="Help with website details" />
+      <Field path="recipient.name" label="Recipient name" required />
+      <Field path="page.title" label="Page title" required />
+      <Field
+        path="page.type"
+        label="Page type"
+        options={[
+          ['general', 'General support'],
+          ['fundraiser', 'Fundraiser with a goal'],
+        ]}
+      />
+      <Field
+        path="site.url"
+        type="url"
+        label="Website URL (optional)"
+        help="Enter the URL where your website will be published. If you don't have one yet, leave this blank and return before publishing."
+        placeholder="https://example.org/"
+      />
+      <Field
+        path="site.currency"
+        label="Currency code"
+        help="Three letters, such as USD or EUR."
+        placeholder="USD"
+      />
+      <Field
+        path="site.locale"
+        label="Locale"
+        help="Controls how money and dates are written, such as en-US or fr-FR."
+        placeholder="en-US"
+      />
+    </fieldset>
+
+    <fieldset id="section-story" tabindex="-1">
+      <legend>Your story</legend>
+      <Help topic="your-story" label="Help with your story" />
+      <div class="field" data-field="story">
+        <label for="story">Story</label>
+        <p class="field__help" id="story-help">
+          Leave a blank line between paragraphs. Use the formatting buttons to add headings, bold
+          text, italics, lists and links.
+        </p>
+        <div class="toolbar" role="group" aria-label="Formatting">
+          {FORMATS.map(([format, label]) => (
+            <button type="button" class="button" data-format={format}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <textarea id="story" rows="14" aria-describedby="story-help"></textarea>
+      </div>
+    </fieldset>
+
+    <fieldset id="section-photos" tabindex="-1">
+      <legend>Photos</legend>
+      <Help topic="photos" label="Help with photos" />
+      <p>
+        Add one or more photos to your website. If you add multiple photos, visitors can browse them
+        using an image carousel. The main photo appears first.
+      </p>
+      <p>
+        Uploaded photos are saved without embedded location data or other image metadata. Supported
+        formats: JPEG, PNG, WebP and AVIF.
+      </p>
+      <div class="field" data-field="photos">
+        <label for="add-photos">Add photos to your page</label>
+        <input id="add-photos" type="file" multiple accept={PHOTO_TYPES} />
+        <p class="field__error" id="f-photos-error" hidden></p>
+      </div>
+      <ul id="photo-problems" class="setup__photo-problems" hidden></ul>
+      <p id="no-photos">Your website has no photos yet.</p>
+      <ol id="photo-list" class="photo-list"></ol>
+      <div class="field" id="from-folder" hidden>
+        <label for="folder-photo">Choose an existing photo</label>
+        <select id="folder-photo"></select>
+        <button type="button" class="button" id="use-photo">
+          Add to page
+        </button>
+      </div>
+
+      <fieldset>
+        <legend>Profile photo (optional)</legend>
+        <div class="field" data-field="recipient.avatar.src">
+          <label for="f-recipient-avatar-src">Select a photo</label>
+          <select id="f-recipient-avatar-src"></select>
+          <p class="field__error" id="f-recipient-avatar-src-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="add-avatar">Upload a new photo</label>
+          <input id="add-avatar" type="file" accept={PHOTO_TYPES} />
+        </div>
+        <div id="f-recipient-avatar-src-preview"></div>
+        <div id="avatar-description">
+          <Field
+            path="recipient.avatar.alt"
+            label="Profile photo description (optional)"
+            help="Leave blank if the photo only identifies the recipient named beside it."
+          />
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Social sharing image (optional)</legend>
+        <div class="field" data-field="seo.image">
+          <label for="f-seo-image">Select a sharing image</label>
+          <select id="f-seo-image"></select>
+          <p class="field__error" id="f-seo-image-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="add-sharing">Upload a new sharing image</label>
+          <input id="add-sharing" type="file" accept={PHOTO_TYPES} />
+        </div>
+        <div id="f-seo-image-preview"></div>
+        <div id="sharing-description">
+          <Field path="seo.imageAlt" label="Sharing image description" />
+        </div>
+      </fieldset>
+    </fieldset>
+
+    <fieldset id="goal" tabindex="-1">
+      <legend>Fundraising goal</legend>
+      <p id="goal-ignored" hidden>
+        A general support page does not show this goal.
+      </p>
+      <Field
+        path="goal.amount"
+        label="Fundraising target"
+        help="Enter an amount without currency symbols or commas, such as 2500 or 2500.50."
+      />
+      <Checkbox path="goal.showRemaining" label="Show the remaining amount" />
+    </fieldset>
+
+    <fieldset id="section-donations" tabindex="-1">
+      <legend>Donations so far</legend>
+      <Help topic="donations-so-far" label="Help with donations so far" />
+      <p id="donations-tracked" hidden>
+        <strong>Automatic tracking is enabled.</strong> Manage your donations in Google Sheets. Your
+        previous manual records are preserved and can be transferred under Automatic donation
+        tracking.
+      </p>
+      <div id="donation-settings">
+        <p id="figures-ignored" hidden>
+          A general support page shows no totals. Donations appear only in its recent donations
+          list.
+        </p>
+
+        <div id="calculated">
+          <p>
+            Record each donation once. Your website calculates the totals from your opening balance
+            and donation records. Visitors see the results, so keep them accurate.
+          </p>
+          <fieldset>
+            <legend>Opening balance (optional)</legend>
+            <p>
+              Money received before the donation records below. Leave these fields blank if you
+              record every donation.
+            </p>
+            <Field
+              path="donations.openingBalance.date"
+              type="date"
+              label="Opening balance runs through"
+              help="Required with an opening balance. The balance includes donations through this date."
+            />
+            <Field
+              path="donations.openingBalance.amount"
+              label="Opening balance amount"
+              help="Enter an amount without currency symbols or commas, such as 475 or 475.50."
+            />
+            <Field
+              path="donations.openingBalance.count"
+              type="number"
+              kind="number"
+              label="Donation count in the opening balance (optional)"
+              help="Leave blank if unknown. Your website then hides the donation count."
+              min={0}
+            />
+          </fieldset>
+
+          <fieldset>
+            <legend>Donation records</legend>
+            <p id="records-off" class="setup__notice" hidden>
+              Recent donations are turned off under Display options, so your website does not list
+              these records. They still count toward your totals.
+            </p>
+            <p>
+              New records appear at the top. Add a name only if the donor asked to be recognized.
+              Names appear only when donor recognition is enabled, but are always saved in your
+              configuration file.
+            </p>
+            <button type="button" class="button" id="add-record">
+              Add donation record
+            </button>
+            <ol id="record-list" class="entry-list"></ol>
+            <details id="earlier-records" hidden>
+              <summary>Earlier donation records</summary>
+              <ol id="earlier-record-list" class="entry-list"></ol>
+            </details>
+          </fieldset>
+
+          <div class="totals" role="group" aria-labelledby="totals-heading">
+            <h3 id="totals-heading">Calculated totals</h3>
+            <dl>
+              <div>
+                <dt>Amount raised</dt>
+                <dd id="total-raised" />
+              </div>
+              <div>
+                <dt>Donation count</dt>
+                <dd id="total-count" />
+              </div>
+              <div>
+                <dt>Includes donations through</dt>
+                <dd id="total-through" />
+              </div>
+            </dl>
+            <p id="totals-note" hidden>
+              Incomplete or invalid records are not included in these totals.
+            </p>
+          </div>
+        </div>
+
+        <div id="typed">
+          <p>You update these totals yourself. Visitors see what you enter, so keep it accurate.</p>
+          <div id="figures">
+            <Field
+              path="manual.raised"
+              label="Amount raised so far (optional)"
+              help="Enter an amount without currency symbols or commas, such as 475 or 475.50."
+            />
+            <Field
+              path="manual.donationCount"
+              type="number"
+              kind="number"
+              label="Donation count (optional)"
+              min={0}
+            />
+            <Field
+              path="manual.asOf"
+              type="date"
+              label="Figures as of (optional)"
+              help="Update this date whenever you change the totals."
+            />
+          </div>
+
+          <fieldset>
+            <legend>Recent donations (optional)</legend>
+            <p id="recent-off" class="setup__notice" hidden>
+              Recent donations are turned off under Display options, so your website does not show
+              these.
+            </p>
+            <p>
+              New donations are added at the top, and your website lists them in this order. This
+              list is for display only and is not added to the amount raised. Add a name only if the
+              donor asked to be recognized. Names appear only when donor recognition is enabled, but
+              are always saved in your configuration file.
+            </p>
+            <button type="button" class="button" id="add-donation">
+              Add recent donation
+            </button>
+            <ol id="donation-list" class="entry-list"></ol>
+          </fieldset>
+
+          <div class="switch">
+            <h3>Calculate totals automatically</h3>
+            <p>
+              Switching turns the amount, donation count and date above into an opening balance, and
+              marks each donation listed here as included in it. Your totals stay the same. After
+              that, you record each new donation once. Nothing is saved until you choose Save.
+            </p>
+            <button type="button" class="button" id="switch">
+              Switch to calculated totals
+            </button>
+          </div>
+        </div>
+
+        <div id="switched" class="switched" tabindex="-1" aria-labelledby="switched-heading" hidden>
+          <h3 id="switched-heading">Switched. Review before saving</h3>
+          <table>
+            <thead>
+              <tr>
+                <td />
+                <th scope="col">Before</th>
+                <th scope="col">After</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <p id="switched-note"></p>
+          <p>
+            Nothing is saved yet. To go back, reload this page without saving. If your records show
+            different totals, correct the opening balance.
+          </p>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset id="section-payments" tabindex="-1">
+      <legend>Payment methods</legend>
+      <Help topic="payment-methods" label="Help with payment methods" />
+      <p>
+        Keep your personal payment links out of public repositories containing the reusable
+        template.
+      </p>
+      <fieldset class="field" data-field="payment.method">
+        <legend>Accepted payment methods</legend>
+        {METHODS.map(([value, text]) => (
+          <label class="choice">
+            <input
+              type="radio"
+              name="payment-method"
+              value={value}
+              id={`f-payment-method${value === 'paypal' ? '' : `-${value}`}`}
+              data-path="payment.method"
+              data-kind="choice"
+            />
+            <span>{text}</span>
+          </label>
+        ))}
+        <p class="field__error" id="f-payment-method-error" hidden></p>
+      </fieldset>
+
+      <div id="paypal-fields">
+        <Field
+          path="payment.paypal.environment"
+          label="PayPal environment"
+          options={[
+            ['production', 'Live: accepts real payments'],
+            ['sandbox', 'Sandbox: test payments with PayPal test accounts'],
+            ['demo', 'Demo: accepts no payments'],
+          ]}
+        />
+        <Field
+          path="payment.paypal.donationUrl"
+          type="url"
+          label="PayPal donation URL"
+          help="Enter your PayPal donation URL after confirming that it opens the correct donation page."
+        />
+      </div>
+
+      <div id="cashapp-fields" hidden>
+        <p>
+          Cash App accepts US dollars, generally from senders in the United States. Confirm that its
+          terms allow your intended use.
+        </p>
+        <Field
+          path="payment.cashapp.url"
+          kind="cashtag"
+          label="Cash App $Cashtag or payment URL"
+          help="Enter your $Cashtag or Cash App link. Verify that it directs donors to your account."
+          placeholder="$yourcashtag"
+        />
+      </div>
+    </fieldset>
+
+    <fieldset id="section-links" tabindex="-1">
+      <legend>Contact and social links</legend>
+      <Help topic="contact-and-social-links" label="Help with contact and social links" />
+      <p>
+        Contact information and social links appear in your website's footer and are publicly
+        visible.
+      </p>
+      <Field
+        path="links.contact"
+        kind="contact"
+        label="Contact link"
+        help="Enter an email address or a URL where visitors can contact you."
+        placeholder="you@example.org"
+      />
+      <fieldset>
+        <legend>Social links (optional)</legend>
+        <ol id="social-list" class="entry-list"></ol>
+        <button type="button" class="button" id="add-social">
+          Add social link
+        </button>
+      </fieldset>
+    </fieldset>
+
+    <fieldset id="section-sections" tabindex="-1">
+      <legend>Display options</legend>
+      <Help topic="display-options" label="Help with display options" />
+      <Checkbox path="sections.updates" label="Show campaign updates" />
+      <Checkbox
+        path="sections.donationCount"
+        label="Show donation count"
+        help="Hiding the count does not affect your fundraising total."
+      />
+      <Checkbox path="sections.recentDonations" label="Show recent donations" />
+      <Field
+        path="sections.recentCount"
+        type="number"
+        kind="number"
+        label="Number of recent donations to display"
+        help="Choose between 1 and 20."
+        placeholder="5"
+        min={1}
+        max={20}
+      />
+      <Checkbox
+        path="sections.recognition"
+        label="Enable donor recognition"
+        help="Donations remain anonymous unless the donor requests public recognition and you approve it."
+      />
+    </fieldset>
+
+    <fieldset id="section-appearance" tabindex="-1">
+      <legend>Appearance</legend>
+      <Help topic="appearance" label="Help with appearance" />
+      <fieldset class="field" data-field="appearance.palette">
+        <legend>Color palette</legend>
+        {PALETTE_IDS.map((id) => (
+          <label class="choice">
+            <input
+              type="radio"
+              name="palette"
+              value={id}
+              id={`f-appearance-palette${id === 'botanical' ? '' : `-${id}`}`}
+              data-path="appearance.palette"
+              data-kind="choice"
+            />
+            <span>{PALETTES[id].name}</span>
+            <span class="swatches" aria-hidden="true">
+              {SWATCHES.map((token) => (
+                <span class="swatch" style={`background:${PALETTES[id].light[token]}`} />
+              ))}
+            </span>
+          </label>
+        ))}
+        <p class="field__error" id="f-appearance-palette-error" hidden></p>
+      </fieldset>
+
+      <fieldset class="field" data-field="appearance.typography">
+        <legend>Typography</legend>
+        {TYPOGRAPHY_IDS.map((id) => (
+          <label class="choice choice--sample">
+            <input
+              type="radio"
+              name="typography"
+              value={id}
+              id={`f-appearance-typography${id === 'newsreader-jakarta' ? '' : `-${id}`}`}
+              data-path="appearance.typography"
+              data-kind="choice"
+            />
+            <span>
+              {TYPOGRAPHY[id].name}
+              <span
+                class="sample-heading"
+                aria-hidden="true"
+                style={`font-family:'setup-${TYPOGRAPHY[id].heading}',serif;font-weight:${String(TYPOGRAPHY[id].headingWeight)}`}
+              >
+                A place to grow together
+              </span>
+              <span
+                class="sample-body"
+                aria-hidden="true"
+                style={`font-family:'setup-${TYPOGRAPHY[id].body}',sans-serif`}
+              >
+                Every contribution helps. 0123456789
+              </span>
+            </span>
+          </label>
+        ))}
+        <p class="field__error" id="f-appearance-typography-error" hidden></p>
+      </fieldset>
+
+      <Field
+        path="appearance.titleSize"
+        label="Page title size"
+        help="Choose a responsive title size. The heading adjusts automatically to different screen sizes."
+        options={TITLE_SIZE_IDS.map((id): [string, string] => [id, TITLE_SIZES[id].name])}
+      />
+      <div class="title-preview">
+        <p class="title-preview__label">Title preview</p>
+        <p id="title-preview" class="title-preview__text">
+          A place to grow together
+        </p>
+      </div>
+
+      <Field
+        path="appearance.theme"
+        label="Default theme"
+        options={[
+          ['system', 'Use system preference'],
+          ['light', 'Light'],
+          ['dark', 'Dark'],
+        ]}
+      />
+      <Checkbox path="appearance.themeToggle" label="Allow visitors to switch themes" />
+
+      <details id="colors">
+        <summary>Custom colors (optional)</summary>
+        <p>
+          Leave a color blank to use the palette color. Enter colors as #RRGGBB. Low contrast is
+          reported under “Review before publishing”.
+        </p>
+        {MODES.map(([mode, heading]) => (
+          <fieldset>
+            <legend>{heading}</legend>
+            <div class="colors">
+              {TOKENS.map((token) => (
+                <div class="color">
+                  <Field
+                    path={`appearance.colorOverrides.${mode}.${token}`}
+                    kind="color"
+                    label={`${heading.split(' ')[0] ?? ''} ${words(token)}`}
+                  />
+                  <span class="swatch" aria-hidden="true" data-swatch={`${mode}.${token}`} />
+                </div>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      </details>
+    </fieldset>
+
+    <fieldset id="section-tracking" tabindex="-1">
+      <legend>Automatic donation tracking</legend>
+      <p>
+        Automatically record supported PayPal, Cash App and GoFundMe donations in Google Sheets and
+        keep your website's fundraising totals up to date.
+      </p>
+      <Help guide="tracking" label="Follow the automatic tracking guide" />
+      <Field
+        path="tracking.totalsUrl"
+        type="url"
+        label="Google Apps Script web app URL"
+        help="Enter the Web app URL provided when you deploy your tracking script. The URL ends in /exec and returns public fundraising data."
+        placeholder="https://script.google.com/macros/s/…/exec"
+      />
+      <Checkbox
+        path="mode"
+        kind="tracked"
+        label="Enable automatic tracking"
+        help="Your website will use the fundraising figures from Google Sheets instead of your manual donation records."
+      />
+      <div class="switch">
+        <h3>Transfer existing donations</h3>
+        <p>
+          Already recorded donations here? Copy your records to transfer them to Google Sheets. You
+          can review the totals before confirming the transfer.
+        </p>
+        <p>Transfer records only once, into an empty donation ledger.</p>
+        <button type="button" class="button" id="copy-transfer">
+          Copy donation records
+        </button>
+        <p id="transfer-summary" hidden></p>
+        <div class="field" id="transfer-field" hidden>
+          <label for="transfer-text">Text to paste into cell A3 of the Transfer tab</label>
+          <p class="field__help" id="transfer-help">
+            This text can include donor names. Keep it private.
+          </p>
+          <textarea
+            id="transfer-text"
+            rows="6"
+            readonly
+            aria-describedby="transfer-help"
+          ></textarea>
+        </div>
+      </div>
+    </fieldset>
+  </form>
+
+  <section id="section-save" aria-labelledby="save-heading" tabindex="-1">
+    <h2 id="save-heading">Save your changes</h2>
+    <div class="setup__actions">
+      <button type="button" class="button button--primary" id="save" disabled>
+        Save
+      </button>
+      <button type="button" class="button" id="check">
+        Validate settings
+      </button>
+      <button type="button" class="button" id="download">
+        Download configuration
+      </button>
+    </div>
+    <p id="status" role="status"></p>
+    <h3>Preview and publish</h3>
+    <p id="site-dir-note" hidden>
+      Before running these commands, set <code>SITE_DIR</code> to <code id="site-dir"></code> in
+      your terminal. Otherwise they use the sample website.
+    </p>
+    <h4>Preview your website</h4>
+    <p>
+      <code>npm run dev</code>
+    </p>
+    <p>Open the URL displayed in your terminal.</p>
+    <h4>Build your website</h4>
+    <p>
+      <code>npm run build</code>
+    </p>
+    <p>
+      Upload the generated files in the <code>dist</code> folder to your web host.
+    </p>
+    <p>Saving does not automatically update your published website.</p>
+    <Help guide="publishing" label="Read the publishing guide" />
+  </section>
+</SetupLayout>
+
+<script>
+  import '../../client.ts';
+</script>

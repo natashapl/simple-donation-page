@@ -1,0 +1,33 @@
+---
+import { Image } from 'astro:assets';
+import { avatar, config } from 'virtual:site';
+import { strings } from '../core/strings.ts';
+import { initials } from '../core/text.ts';
+import ThemeToggle from './ThemeToggle.astro';
+
+const { page, recipient, site, appearance } = config;
+const intro = page.type === 'fundraiser' ? strings.fundraiserBy : strings.support;
+---
+
+<header class="top">
+  <p class="identity">
+    {avatar ? (
+      <Image
+        class="avatar"
+        src={avatar.image}
+        alt={avatar.alt}
+        width={Math.min(96, avatar.image.width)}
+        height={Math.min(96, avatar.image.width)}
+        fit="cover"
+      />
+    ) : (
+      <span class="avatar" aria-hidden="true">
+        {initials(recipient.name, site.locale)}
+      </span>
+    )}
+    <span>
+      {intro} <strong>{recipient.name}</strong>
+    </span>
+  </p>
+  {appearance.themeToggle && <ThemeToggle />}
+</header>

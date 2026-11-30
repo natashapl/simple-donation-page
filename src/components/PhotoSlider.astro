@@ -1,0 +1,33 @@
+---
+import type { photos as sitePhotos } from 'virtual:site';
+import { strings } from '../core/strings.ts';
+import Photo from './Photo.astro';
+
+interface Props {
+  photos: typeof sitePhotos;
+}
+
+const { photos } = Astro.props;
+const total = String(photos.length);
+---
+
+{/* Without JavaScript this is a row of photos to swipe or scroll through. */}
+<div class="hero slider" data-slider data-position={strings.photoPosition('{n}', total)}>
+  <div class="slider__track" role="group" aria-label={strings.photos} tabindex="0">
+    {photos.map((photo, index) => (
+      <Photo class="slider__slide" photo={photo} priority={index === 0} />
+    ))}
+  </div>
+  <div class="slider__controls needs-js">
+    <p role="status">{strings.photoPosition('1', total)}</p>
+    <button type="button" class="button" data-step="-1" aria-label={strings.previousPhoto}>
+      <span aria-hidden="true">&#8592;</span>
+    </button>
+    <button type="button" class="button" data-step="1" aria-label={strings.nextPhoto}>
+      <span aria-hidden="true">&#8594;</span>
+    </button>
+  </div>
+  <script>
+    import '../client/slider.ts';
+  </script>
+</div>

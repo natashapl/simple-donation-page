@@ -1,0 +1,128 @@
+# Publishing and privacy
+
+## Two different questions
+
+**"Is it in my code?"** Git and any repository you push to.
+**"Can visitors see it?"** Your published website.
+
+A file can be left out of your code and still be public on your website. That is expected for your photos and story.
+
+## What is where
+
+| Folder | Holds | In Git? | On your website? |
+|---|---|---|---|
+| `site/` | The fictional sample | Yes | Only if you build it |
+| `private/site/` | Your own details | **No** | What the page displays, if you build it |
+| `dist/` | The last build | No | Yes: this is what you upload |
+| `.backups/` inside a site folder | Earlier versions saved by the setup tool | No | No |
+
+Git leaves out `private/` because of a line in `.gitignore`. To confirm it:
+
+```bash
+git status --short --ignored
+```
+
+`private/` should be marked `!!`, which means ignored.
+
+## What visitors can see
+
+Everything the page displays:
+
+- your name, page title and story
+- your photos and updates
+- your PayPal donation address or $Cashtag (only the one you chose)
+- your contact and social links
+- the amount raised, goal, donation count (unless you hide it) and the date the figures cover
+- listed recent donations (amount and date, and a name only when donor recognition is on)
+- **every file in your site folder's `public/` folder**, exactly as it is
+
+Not published:
+
+- with tracking off, the totals address you keep in your settings
+- the address of the way to pay you did not choose
+- donor names while donor recognition is off, and donations beyond the number you show
+- your opening balance on its own, and which donations it includes (the page shows only the totals)
+- anything in your tracking spreadsheet except the totals you allow
+- original photo files, and photos your settings do not use
+- location data and other hidden details in photos (the build makes new copies without them)
+
+With automatic tracking on, the page also holds your totals address, and visitors' browsers ask it for the totals. The [tracking guide](tracked-setup.md#privacy-and-permissions) says what it gives out.
+
+Check what is **visible** in your photos, such as house numbers, school logos or children's faces. Removing hidden data does not change the picture.
+
+## Using your private folder
+
+Set `SITE_DIR` in **every new terminal window**, before any command:
+
+```powershell
+$env:SITE_DIR = 'private/site'      # PowerShell
+```
+
+```bash
+export SITE_DIR=private/site        # macOS, Linux or Git Bash
+```
+
+Then `npm run setup`, `npm run dev` and `npm run build` all use your folder. To return to the sample, close the window, or in PowerShell run `Remove-Item Env:SITE_DIR`.
+
+If you forget, nothing breaks, but you see the sample page. A sample build is a demo that takes no donations.
+
+**Back it up.** Git does not keep a copy of `private/`. Copy it somewhere safe from time to time. If your project folder is synced by a cloud service, `private/` is synced with it.
+
+## Publishing
+
+Basic and tracked pages are both ordinary files: HTML, pictures and fonts. Any web host that serves files over HTTPS can publish them. Nothing has to run on the host.
+
+> The two guides below have not yet been tried with this project on a live host.
+
+### Build your page
+
+1. Set `SITE_DIR`, as above.
+2. Add your website URL: run `npm run setup`, or set `site.url` in your configuration file. Include the folder if the page will not be at the top of the domain, such as `https://example.org/give/`.
+3. Run `npm run build`. Read any warnings.
+4. Run `npm run preview` in the same window and open the address. **Check that it is your page**, not the sample, and that the donation buttons open **your own** PayPal or Cash App page. Close them without paying.
+
+Your page is now in the `dist` folder. Build and upload again after every change to your settings or text. With tracking on, new donations need no rebuild.
+
+### DreamHost
+
+1. In the DreamHost panel, add your address (for example `give.example.org`) as a website with hosting, following [Adding a subdomain](https://help.dreamhost.com/hc/en-us/articles/215457827-Adding-a-subdomain). Note the folder it creates.
+2. Make sure the site has an HTTPS certificate (DreamHost offers a free one in the panel). A new address and certificate can take some hours to work.
+3. Upload **everything inside** `dist/` into that folder, with an SFTP program such as FileZilla or the panel's file manager. The folder should then hold `index.html` and an `_astro` folder. Remove any placeholder `index` page DreamHost put there.
+4. Open `https://your-address/` and check it on a computer and a phone.
+
+To update, upload the new contents over the old.
+
+### GitHub Pages
+
+Use this for your own page only if you accept a **public** repository. GitHub [permits donation buttons and crowdfunding links](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features), but not sites mainly for business or commerce.
+
+1. Create a **new, separate** public repository for your page, such as `my-donation-page`. Never put your `private/` folder in it, or in your copy of this project.
+2. Upload **everything inside** `dist/`, including the empty file `.nojekyll` that the build adds. Without it, GitHub leaves out the `_astro` folder.
+3. In the repository: **Settings**, **Pages**, publish from your branch.
+4. For your own address, type it under **Custom domain** and save **first**. Then, where your domain's DNS is managed, add a CNAME record for it pointing to `yourusername.github.io`. See [GitHub's guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site). Turn on **Enforce HTTPS** when offered.
+5. Without your own address, the page is at `https://yourusername.github.io/my-donation-page/`. Set exactly that as `site.url` before building.
+
+To update, upload the new files, keeping the `CNAME` file GitHub created. Earlier versions stay visible in the repository's history, including amounts and names you later removed.
+
+### Other hosts
+
+Upload the contents of `dist/`. Hosts that build from your code cannot see `private/`, so they would publish the sample page; upload the built folder instead.
+
+## Before you go live
+
+- [ ] The build uses your folder
+- [ ] No sample text, donations, amounts or links remain
+- [ ] The chosen way to pay is right, and its link shows your name. For PayPal, the environment is **Live**
+- [ ] Its terms allow the way you plan to use it
+- [ ] A contact link is set
+- [ ] The amount raised, number of donations and date shown match your records
+- [ ] The warnings under **Review before publishing** in the setup page have been looked at
+- [ ] Every donor name shown was asked for
+- [ ] Photo descriptions and the social sharing image description match the images
+- [ ] The payment and privacy text under the button and in the footer is true for your account
+- [ ] With tracking: `npm run check:totals` passes, and the totals match your Sheet and payment accounts
+- [ ] The page works with a keyboard and on a phone
+
+## Taking something back
+
+Removing something and publishing again changes your website, but search engines, social previews and visitors may keep copies. If a file reached a public Git repository, treat it as public.

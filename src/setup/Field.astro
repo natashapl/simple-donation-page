@@ -1,0 +1,65 @@
+---
+/** One labelled setting with its help text and a place for its error. */
+interface Props {
+  /** The setting's dotted name in the configuration file. */
+  path: string;
+  label: string;
+  help?: string;
+  type?: 'text' | 'url' | 'number' | 'date';
+  kind?: 'text' | 'number' | 'color' | 'contact' | 'cashtag';
+  required?: boolean;
+  placeholder?: string;
+  options?: [value: string, label: string][];
+  min?: number;
+  max?: number;
+}
+
+const {
+  path,
+  label,
+  help,
+  type = 'text',
+  kind = 'text',
+  required = false,
+  placeholder,
+  options,
+  min,
+  max,
+} = Astro.props;
+const id = `f-${path.replaceAll('.', '-')}`;
+const describedBy = help ? `${id}-help` : undefined;
+---
+
+<div class="field" data-field={path}>
+  <label for={id}>
+    {label}
+    {required && ' (required)'}
+  </label>
+  {help && (
+    <p class="field__help" id={`${id}-help`}>
+      {help}
+    </p>
+  )}
+  {options ? (
+    <select id={id} data-path={path} data-kind="choice" aria-describedby={describedBy}>
+      {options.map(([value, text]) => (
+        <option value={value}>{text}</option>
+      ))}
+    </select>
+  ) : (
+    <input
+      id={id}
+      type={type}
+      data-path={path}
+      data-kind={kind}
+      aria-describedby={describedBy}
+      aria-required={required ? 'true' : undefined}
+      placeholder={placeholder}
+      autocomplete="off"
+      spellcheck="false"
+      min={min}
+      max={max}
+    />
+  )}
+  <p class="field__error" id={`${id}-error`} hidden></p>
+</div>

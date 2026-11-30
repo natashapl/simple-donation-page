@@ -1,0 +1,28 @@
+---
+import { strings } from '../core/strings.ts';
+import type { DonationView } from '../core/view.ts';
+
+interface Props {
+  donations: DonationView[];
+}
+
+const { donations } = Astro.props;
+---
+
+<section class="recent" aria-labelledby="recent-heading">
+  <h2 id="recent-heading">{strings.recentDonations}</h2>
+  <ul role="list">
+    {donations.map((donation) => (
+      <li class="donation">
+        <span class="donation__mark" aria-hidden="true">
+          ♡
+        </span>
+        <span class="donation__who">
+          <bdi>{donation.name}</bdi>
+          {donation.date && <time datetime={donation.date.iso}>{donation.date.label}</time>}
+        </span>
+        <span class="donation__amount">{donation.amount}</span>
+      </li>
+    ))}
+  </ul>
+</section>

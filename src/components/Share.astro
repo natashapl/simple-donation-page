@@ -1,0 +1,31 @@
+---
+import { config } from 'virtual:site';
+import { strings } from '../core/strings.ts';
+import ShareIcon from './ShareIcon.astro';
+
+const { site, page } = config;
+const label = page.type === 'fundraiser' ? strings.shareFundraiser : strings.sharePage;
+---
+
+<div
+  class="share needs-js"
+  data-share
+  data-url={site.url}
+  data-title={page.title}
+  data-copied={strings.linkCopied}
+  data-manual={strings.copyManually}
+>
+  <button type="button" class="button button--wide">
+    <ShareIcon />
+    {label}
+  </button>
+  <p class="share__status" role="status"></p>
+  <p class="share__manual" hidden>
+    <label for="share-link">{strings.pageLink}</label>
+    <input id="share-link" type="text" readonly value={site.url} />
+  </p>
+</div>
+
+<script>
+  import '../client/share.ts';
+</script>

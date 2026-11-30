@@ -1,0 +1,48 @@
+{
+  "name": "donation-page",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Self-hosted single-page donation website",
+  "type": "module",
+  "engines": {
+    "node": "^24.16.0 || >=26.3.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "setup": "astro dev --config astro.setup.config.ts --ignore-lock --open /setup",
+    "check": "astro check",
+    "build:script": "node scripts/build-apps-script.ts",
+    "check:totals": "node scripts/check-totals.ts",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:sites": "node scripts/build-test-sites.ts",
+    "test:browser": "npm run test:sites && playwright test",
+    "lighthouse": "node scripts/build-audit-site.ts && lhci autorun && lhci autorun --config=lighthouserc.desktop.cjs && lhci autorun --config=lighthouserc.tracked.cjs && lhci autorun --config=lighthouserc.tracked-desktop.cjs",
+    "verify": "npm run format:check && npm run lint && npm run check && npm test && npm run build && npm run test:browser && npm run lighthouse"
+  },
+  "dependencies": {
+    "@astrojs/markdown-satteri": "0.4.10",
+    "astro": "7.4.13",
+    "sharp": "0.35.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@axe-core/playwright": "4.14.1",
+    "@lhci/cli": "0.16.1",
+    "@playwright/test": "1.65.1",
+    "@types/node": "26.6.11",
+    "eslint": "10.16.0",
+    "eslint-plugin-astro": "3.2.2",
+    "prettier": "3.10.1",
+    "prettier-plugin-astro": "1.1.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}

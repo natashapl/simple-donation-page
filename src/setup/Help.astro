@@ -1,0 +1,18 @@
+---
+/** A link to one of the guides. A new tab keeps unsaved settings on this one. */
+interface Props {
+  label: string;
+  /** The guide's page: the setup guide unless another is named. */
+  guide?: 'help' | 'tracking' | 'publishing';
+  /** A heading in that guide. */
+  topic?: string;
+}
+
+const { label, guide = 'help', topic } = Astro.props;
+---
+
+<p class="setup__help">
+  <a href={`/setup/${guide}${topic ? `#${topic}` : ''}`} target="_blank" rel="noopener">
+    {label} (opens in a new tab)
+  </a>
+</p>

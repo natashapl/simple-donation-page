@@ -1,0 +1,12 @@
+---
+import { strings } from '../core/strings.ts';
+---
+
+<button type="button" class="button theme-toggle needs-js" aria-pressed="false" data-theme-toggle>
+  <span class="theme-toggle__mark" aria-hidden="true"></span>
+  {strings.themeToggle}
+</button>
+
+<script>
+  import '../client/theme.ts';
+</script>

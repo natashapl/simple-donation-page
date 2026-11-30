@@ -1,0 +1,17 @@
+{
+  "extends": "astro/tsconfigs/strictest",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": [
+    "dist",
+    "dist-demo",
+    "public-export",
+    "private",
+    "references",
+    ".test-sites",
+    "test-results",
+    "playwright-report"
+  ]
+}

@@ -1,0 +1,40 @@
+---
+import { themeCss } from '../core/appearance/theme.ts';
+import '../styles/global.css';
+import './setup.css';
+
+interface Props {
+  title: string;
+  /** Lets the page, and only the page, read and save files. */
+  setupKey?: string;
+}
+
+const { title, setupKey } = Astro.props;
+const theme = themeCss({
+  palette: 'botanical',
+  typography: 'newsreader-jakarta',
+  titleSize: 'default',
+  colorOverrides: { light: {}, dark: {} },
+});
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{title}</title>
+    {setupKey && <meta name="setup-key" content={setupKey} />}
+    <link rel="icon" href="data:," />
+    <style is:inline set:html={theme}></style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">
+      Skip to content
+    </a>
+    <main id="main" class="setup" tabindex="-1">
+      <slot />
+    </main>
+  </body>
+</html>

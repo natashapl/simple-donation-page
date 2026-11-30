@@ -1,0 +1,39 @@
+{
+  "mode": "basic",
+  "site": {
+    "name": "Maple Street Garden",
+    "language": "en",
+    "locale": "en-US",
+    "currency": "USD"
+  },
+  "page": {
+    "type": "fundraiser",
+    "title": "Help Rebuild the Maple Street Community Garden Before Spring"
+  },
+  "recipient": { "name": "Alex Rivera" },
+  "photos": [
+    { "src": "photos/garden.jpg", "alt": "Illustration of raised garden beds under a morning sun" },
+    { "src": "photos/seedlings.jpg", "alt": "Illustration of young seedlings in a row of soil" }
+  ],
+  "goal": { "amount": "6000", "showRemaining": true },
+  "donations": {
+    "openingBalance": { "amount": "1400", "count": 21, "date": "2026-11-16" },
+    "records": [
+      { "name": "Jordan Lee", "amount": "55", "date": "2026-11-20" },
+      { "amount": "20", "date": "2026-11-17" },
+      { "amount": "100", "date": "2026-11-15", "inOpeningBalance": true }
+    ]
+  },
+  "payment": { "paypal": { "environment": "demo" } },
+  "sections": { "recognition": true, "attribution": true },
+  "links": {
+    "contact": "mailto:hello@example.org",
+    "social": [{ "label": "Garden news", "url": "https://example.org/news" }]
+  },
+  "seo": {
+    "description": "A fictional sample fundraiser to rebuild a community garden.",
+    "image": "photos/social-card.jpg",
+    "imageAlt": "Illustration of raised garden beds",
+    "favicon": "favicon.svg"
+  }
+}

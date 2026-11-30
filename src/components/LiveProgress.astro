@@ -1,0 +1,60 @@
+---
+/**
+ * The totals of a tracked page, filled in by client/live.ts. Every line has its
+ * place before the figures arrive, so nothing below moves.
+ */
+import { config } from 'virtual:site';
+import { figureStrings, type FigureSettings } from '../core/figures.ts';
+import { liveStrings } from '../core/live.ts';
+
+interface Props {
+  settings: FigureSettings;
+}
+
+const { goalMinor, showRemaining, showCount } = Astro.props.settings;
+---
+
+<h2 class="eyebrow" id="progress-heading">
+  {config.goal ? figureStrings.progressHeading : figureStrings.raisedHeading}
+</h2>
+{/* Hidden when scripts run, which also covers scripts that are blocked. */}
+<p class="live__unscripted">{liveStrings.needsScript}</p>
+<div class="live needs-js" data-totals data-state="loading">
+  <div class="live__figures">
+    <p class="amount" data-figure="amount">
+      &nbsp;
+    </p>
+    <p class="caption" data-figure="caption">
+      &nbsp;
+    </p>
+    {goalMinor !== null && (
+      <progress
+        class="bar"
+        max={goalMinor}
+        value="0"
+        aria-label={figureStrings.progressLabel}
+        aria-describedby="progress-status"
+        data-figure="bar"
+      />
+    )}
+    {(goalMinor !== null || showCount) && (
+      <p class="stats">
+        {goalMinor !== null && (
+          <span id="progress-status" data-figure="status">
+            &nbsp;
+          </span>
+        )}
+        {showCount && <span data-figure="count">&nbsp;</span>}
+      </p>
+    )}
+    {goalMinor !== null && (
+      <p class="difference" data-figure="difference" hidden={!showRemaining}>
+        &nbsp;
+      </p>
+    )}
+  </div>
+  <p class="live__status" role="status">
+    {liveStrings.loading}
+  </p>
+</div>
+<p class="as-of">{liveStrings.about}</p>
