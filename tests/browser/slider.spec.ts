@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures.ts';
 
 const track = (page: Page) => page.getByRole('group', { name: 'Photos' });
@@ -85,52 +85,97 @@ test('follows swiping or scrolling', async ({ page }) => {
   await expectPhoto(page, 2);
 });
 
-test('the controls sit on the photo, and a dot follows it', async ({ page }) => {
+const dot = (page: Page, number: number, total = 3) =>
+  page.getByRole('button', { name: `Show photo ${String(number)} of ${String(total)}` });
+
+/** Which dot is marked as the photo shown, counting from 1. */
+const marked = (page: Page) =>
+  page
+    .locator('[data-photo]')
+    .evaluateAll((all) =>
+      all.flatMap((element, index) => (element.hasAttribute('aria-current') ? [index + 1] : [])),
+    );
+
+const box = async (target: Locator) => {
+  const found = await target.boundingBox();
+  if (!found) throw new Error('Not shown');
+  return { ...found, right: found.x + found.width, bottom: found.y + found.height };
+};
+
+test('each dot shows its photo', async ({ page }) => {
   await page.goto('/full/');
-  const dots = page.locator('.slider__dots span');
-  const current = () =>
-    dots.evaluateAll((all) => all.map((dot) => dot.hasAttribute('data-current')));
-  await expect(dots).toHaveCount(3);
-  await expect(page.locator('.slider__dots')).toHaveAttribute('aria-hidden', 'true');
-  expect(await current()).toEqual([true, false, false]);
-  // With room to spare every dot is full size, the current one longer.
-  const widths = () =>
-    dots.evaluateAll((all) => all.map((dot) => Math.round(dot.getBoundingClientRect().width)));
-  expect(await widths()).toEqual([18, 6, 6]);
-  // Scrolled by hand first: a scroll made during a button's move is undone.
+  await expect(page.getByRole('group', { name: 'Choose a photo' }).getByRole('button')).toHaveCount(
+    3,
+  );
+  expect(await marked(page)).toEqual([1]);
+  await dot(page, 3).click();
+  await expectPhoto(page, 3);
+  await expect.poll(() => marked(page)).toEqual([3]);
+  await dot(page, 2).focus();
+  await page.keyboard.press('Enter');
+  await expectPhoto(page, 2);
+  await expect(dot(page, 2)).toBeFocused();
+  await expect(dot(page, 2)).toHaveAttribute('aria-current', 'true');
+  // The arrows carry on from the photo a dot chose.
+  await next(page).click();
+  await expectPhoto(page, 3);
+  await expect.poll(() => marked(page)).toEqual([3]);
+});
+
+test('the dots follow swiping or scrolling', async ({ page }) => {
+  await page.goto('/full/');
   await track(page).evaluate((element) => {
     element.scrollTo({ left: element.clientWidth * 2, behavior: 'instant' });
   });
-  await expect.poll(current).toEqual([false, false, true]);
-  await previous(page).click();
-  await expect.poll(current).toEqual([false, true, false]);
-  // The position in words is for screen readers.
-  expect((await position(page).boundingBox())?.width).toBeLessThanOrEqual(1);
-  const frame = await track(page).boundingBox();
-  const middle = (frame?.y ?? Infinity) + (frame?.height ?? 0) / 2;
-  for (const control of [page.locator('.slider__dots'), previous(page), next(page)]) {
-    const box = await control.boundingBox();
-    expect(box?.x).toBeGreaterThan(frame?.x ?? Infinity);
-    expect(box?.y).toBeGreaterThan(middle);
-    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThan((frame?.x ?? 0) + (frame?.width ?? 0));
-    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThan((frame?.y ?? 0) + (frame?.height ?? 0));
-  }
+  await expect.poll(() => marked(page)).toEqual([3]);
 });
 
-test('the dots and arrows stay apart on a narrow screen with large text', async ({ page }) => {
+test('has an arrow at each side of the photo and the dots centred below', async ({ page }) => {
+  await page.goto('/full/');
+  const frame = await box(track(page));
+  const [back, forward, dots] = await Promise.all(
+    [previous(page), next(page), page.locator('.slider__dots')].map(box),
+  );
+  if (!back || !forward || !dots) throw new Error('Not shown');
+  for (const arrow of [back, forward]) {
+    expect(arrow.y + arrow.height / 2).toBeCloseTo(frame.y + frame.height / 2, 0);
+  }
+  expect(back.x - frame.x).toBeCloseTo(8, 0);
+  expect(frame.right - forward.right).toBeCloseTo(8, 0);
+  expect(Math.abs(dots.x + dots.width / 2 - (frame.x + frame.width / 2))).toBeLessThanOrEqual(1);
+  expect(frame.bottom - dots.bottom).toBeCloseTo(8, 0);
+  const target = await box(dot(page, 1));
+  expect(target.width).toBeGreaterThanOrEqual(24);
+  expect(target.height).toBeGreaterThanOrEqual(24);
+  // The position in words is for screen readers.
+  expect((await box(position(page))).width).toBeLessThanOrEqual(1);
+});
+
+test('no control covers another on a narrow screen with large text', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/long/');
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '200%';
   });
-  const [dots, back, forward] = await Promise.all(
-    [page.locator('.slider__dots'), previous(page), next(page)].map((control) =>
-      control.boundingBox(),
-    ),
+  const frame = await box(track(page));
+  const controls = await Promise.all(
+    [previous(page), next(page), ...(await page.locator('[data-photo]').all())].map(box),
   );
-  expect((dots?.x ?? 0) + (dots?.width ?? 0)).toBeLessThanOrEqual(back?.x ?? 0);
-  expect(back?.width).toBeCloseTo(44, 0);
-  expect(forward?.height).toBeCloseTo(44, 0);
+  for (const [index, one] of controls.entries()) {
+    expect(one.x).toBeGreaterThanOrEqual(frame.x);
+    expect(one.right).toBeLessThanOrEqual(frame.right);
+    expect(one.y).toBeGreaterThanOrEqual(frame.y);
+    expect(one.bottom).toBeLessThanOrEqual(frame.bottom);
+    expect(one.width).toBeGreaterThanOrEqual(24);
+    for (const other of controls.slice(index + 1)) {
+      const apart =
+        one.right <= other.x + 0.5 ||
+        other.right <= one.x + 0.5 ||
+        one.bottom <= other.y + 0.5 ||
+        other.bottom <= one.y + 0.5;
+      expect(apart).toBe(true);
+    }
+  }
 });
 
 test('never moves by itself', async ({ page }) => {

@@ -323,56 +323,35 @@ main:focus {
    spread them over the picture. */
 .slider__controls {
   position: absolute;
-  inset-inline: 12px;
-  bottom: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  inset: 0;
   /* Swiping between the controls still reaches the photo. */
   pointer-events: none;
 }
 
-.slider__dots {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  padding: 7px 8px;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 65%);
-}
-
-/* With many photos in a narrow frame the dots grow narrower. */
-.slider__dots span {
-  width: 6px;
-  min-width: 2px;
-  height: 6px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 65%);
-}
-
-.slider__dots span[data-current] {
-  flex-shrink: 0;
-  width: 18px;
-  background: #fff;
-}
-
-.slider__arrows {
-  display: flex;
-  gap: 8px;
+.slider__controls button {
   pointer-events: auto;
 }
 
 .slider__controls .button {
+  position: absolute;
+  top: calc(50% - 22px);
   width: 44px;
   height: 44px;
   min-height: 44px;
   padding: 0;
-  border-color: rgb(255 255 255 / 85%);
+  /* No outline, but one still appears in forced colors. */
+  border-color: transparent;
   border-radius: 50%;
   background: rgb(0 0 0 / 65%);
   color: #fff;
+}
+
+.slider__controls [data-step='-1'] {
+  inset-inline-start: 8px;
+}
+
+.slider__controls [data-step='1'] {
+  inset-inline-end: 8px;
 }
 
 .slider__controls .button:hover {
@@ -389,6 +368,57 @@ main:focus {
 .slider__controls svg {
   width: 20px;
   height: 20px;
+}
+
+/* Centred between the arrows; many photos in a narrow frame take more rows. */
+.slider__dots {
+  position: absolute;
+  bottom: 8px;
+  inset-inline: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: fit-content;
+  max-width: calc(100% - 120px);
+  margin-inline: auto;
+  padding: 2px 4px;
+  border-radius: 14px;
+  background: rgb(0 0 0 / 65%);
+}
+
+/* Each is large enough to press, around a small circle: filled for the photo shown. */
+.slider__dots button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.slider__dots button::before {
+  content: '';
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+
+.slider__dots button:hover::before {
+  background: rgb(255 255 255 / 55%);
+}
+
+.slider__dots button[aria-current]::before {
+  background: #fff;
+}
+
+.slider__dots button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 0;
 }
 
 @media (min-width: 50rem) {
@@ -625,12 +655,12 @@ main:focus {
 }
 
 .share {
+  position: relative;
   margin-top: auto;
   padding-top: 1.25rem;
 }
 
 .donor-privacy + .share {
-  position: relative;
   padding-top: 2.375rem;
 }
 
@@ -717,6 +747,19 @@ html.js .live__unscripted {
 
 .share__status:empty {
   margin: 0;
+}
+
+/* The confirmation of a copy sits in the panel's bottom padding. It takes no
+   room, so nothing moves or is left behind when it comes and goes. */
+.share__status[data-used] {
+  position: absolute;
+  inset: 100% 0 auto;
+  margin: 0;
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.375rem;
+  text-align: center;
 }
 
 .share__manual {
@@ -920,12 +963,13 @@ html.js .live__unscripted {
     border: 1px solid CanvasText;
   }
 
-  .slider__dots span {
-    forced-color-adjust: none;
-    background: CanvasText;
+  .slider__dots button::before {
+    border-color: ButtonText;
   }
 
-  .slider__dots span[data-current] {
+  .slider__dots button[aria-current]::before {
+    forced-color-adjust: none;
+    border-color: Highlight;
     background: Highlight;
   }
 

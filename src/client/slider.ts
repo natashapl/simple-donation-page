@@ -1,5 +1,5 @@
 /**
- * Previous and next buttons for the photo slider. The photos scroll without
+ * The arrows and dots of the photo slider. The photos scroll without
  * this script too, and they never move unless the visitor moves them.
  */
 const slider = document.querySelector<HTMLElement>('[data-slider]');
@@ -8,7 +8,7 @@ const position = slider?.querySelector('[role="status"]');
 
 if (slider && track && position) {
   const slides = [...track.querySelectorAll('figure')];
-  const dots = slider.querySelectorAll('.slider__dots span');
+  const dots = slider.querySelectorAll('[data-photo]');
   const template = slider.dataset['position'] ?? '';
   const wrap = (index: number) => (index + slides.length) % slides.length;
   let current = 0;
@@ -20,9 +20,12 @@ if (slider && track && position) {
     current = index;
     const text = template.replace('{n}', String(index + 1));
     if (position.textContent !== text) position.textContent = text;
-    dots.forEach((dot, at) => dot.toggleAttribute('data-current', at === index));
-    // Fetches the neighbours, so the next move does not show an empty frame.
-    for (const step of [-1, 1]) {
+    dots.forEach((dot, at) => {
+      if (at === index) dot.setAttribute('aria-current', 'true');
+      else dot.removeAttribute('aria-current');
+    });
+    // Fetches this photo and its neighbours, so no move shows an empty frame.
+    for (const step of [0, -1, 1]) {
       const image = slides[wrap(index + step)]?.querySelector('img');
       if (image) image.loading = 'eager';
     }
@@ -51,14 +54,24 @@ if (slider && track && position) {
     settle = window.setTimeout(stopped, heading ? 600 : 150);
   };
 
+  /** Moves to the photo a button chose. */
+  const go = (index: number) => {
+    show(index);
+    heading = true;
+    check();
+    place(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+  };
+
   for (const button of slider.querySelectorAll<HTMLElement>('[data-step]')) {
     button.addEventListener('click', () => {
-      show(wrap(current + Number(button.dataset['step'])));
-      heading = true;
-      check();
-      place(matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+      go(wrap(current + Number(button.dataset['step'])));
     });
   }
+  dots.forEach((dot, index) => {
+    dot.addEventListener('click', () => {
+      go(index);
+    });
+  });
 
   // Swiping, scrolling and keys on the photos take over from the buttons.
   for (const type of ['pointerdown', 'touchstart', 'wheel', 'keydown'] as const) {

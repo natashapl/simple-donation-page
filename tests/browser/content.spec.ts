@@ -178,7 +178,7 @@ test('a page without a website address works and shares where it is', async ({ p
   await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary');
   await expect(page.locator('#share-link')).toHaveValue(`${NO_URL_ORIGIN}/`);
   await page.getByRole('button', { name: 'Share this page' }).click();
-  await expect(page.locator('.share [role="status"]')).toHaveText('Link copied.');
+  await expect(page.locator('.share [role="status"]')).toHaveText('Link copied!');
   expect(await page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe(
     `${NO_URL_ORIGIN}/`,
   );
