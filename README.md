@@ -1,4 +1,4 @@
-# Donation page
+# Simple Donation Page
 
 A single web page where people can support you or your fundraiser. You host it yourself. Donations go through your own PayPal account, Cash App account, or both.
 
@@ -113,6 +113,12 @@ Upload the contents of `dist/` to your web host. [Publishing and privacy](docs/p
 | The setup page says the tool was restarted | Copy any unsaved story text, then reload the page |
 | Changes do not appear on your website | Run `npm run build` again and upload `dist/` again |
 | Commands fail right after installing | Check `node --version`, then run `npm ci` again |
+
+## About this project
+
+I created Simple Donation Page out of a personal need for a customizable, self-hosted donation website. As the project evolved, I realized that others might benefit from it as well, so I decided to make it freely available as an open-source project.
+
+Throughout development, I collaborated with Claude Code and ChatGPT on implementation, architecture, testing and documentation while guiding the design, user experience and technical requirements.
 
 ## License
 
