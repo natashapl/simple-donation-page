@@ -1,8 +1,10 @@
 ---
 /**
  * The totals of a tracked page, filled in by client/live.ts. Every line has its
- * place before the figures arrive, so nothing below moves: until then the line
- * of figures is as long as likely text ("data-reserve"), unseen.
+ * place before the figures arrive, so nothing below moves. Until then each place
+ * holds text of a likely length ("data-reserve"), which is never seen: while
+ * loading, a quiet shape of its size is shown, and screen readers are told only
+ * that the totals are loading.
  */
 import { config } from 'virtual:site';
 import { figureStrings, type FigureSettings } from '../core/figures.ts';
@@ -13,9 +15,12 @@ interface Props {
   settings: FigureSettings;
 }
 
-const { goalMinor, showRemaining, showCount } = Astro.props.settings;
-const money = (minor: number) =>
-  formatMoney(minor, Astro.props.settings.currency, Astro.props.settings.locale);
+const { goalMinor, showRemaining, showCount, currency, locale } = Astro.props.settings;
+const money = (minor: number) => formatMoney(minor, currency, locale);
+// A long month, so that the date to come is unlikely to be longer.
+const someDate = new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(
+  new Date(Date.UTC(2026, 8, 20, 12)),
+);
 ---
 
 <h2 class="eyebrow" id="progress-heading">
@@ -23,14 +28,16 @@ const money = (minor: number) =>
 </h2>
 {/* Hidden when scripts run, which also covers scripts that are blocked. */}
 <p class="live__unscripted">{liveStrings.needsScript}</p>
-<div class="live needs-js" data-totals data-state="loading">
-  <div class="live__figures">
-    <p class="amount" data-figure="amount">
-      &nbsp;
-    </p>
-    <p class="caption" data-figure="caption">
-      &nbsp;
-    </p>
+<div class="live needs-js" data-totals data-state="loading" aria-busy="true">
+  <div class="live__figures" aria-hidden="true">
+    <p class="amount" data-figure="amount" data-reserve={money(goalMinor ?? 100_000)} />
+    <p
+      class="caption"
+      data-figure="caption"
+      data-reserve={
+        goalMinor === null ? figureStrings.raised : figureStrings.raisedOfGoal(money(goalMinor))
+      }
+    />
     {goalMinor !== null && (
       <progress
         class="bar"
@@ -59,14 +66,19 @@ const money = (minor: number) =>
           />
         )}
         {showCount && (
-          <span class="stats__count" data-figure="count">
-            &nbsp;
-          </span>
+          <span
+            class="stats__count"
+            data-figure="count"
+            data-reserve={figureStrings.donationCount('100', false)}
+          />
         )}
       </p>
     )}
   </div>
-  <p class="live__status" role="status">
+  <p class="live__placeholder" aria-hidden="true">
+    <span data-reserve={`${liveStrings.updated}${someDate}`} />
+  </p>
+  <p class="live__status sr-only" role="status">
     {liveStrings.loading}
   </p>
 </div>

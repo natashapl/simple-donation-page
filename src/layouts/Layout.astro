@@ -1,6 +1,6 @@
 ---
 import { Font, fontData, getImage } from 'astro:assets';
-import { config, socialImage, themeCss, themeScript } from 'virtual:site';
+import { config, socialImage, themeCss, themeScript, totalsScript } from 'virtual:site';
 import '../styles/global.css';
 
 const { site, page, recipient, appearance, seo } = config;
@@ -46,6 +46,7 @@ const preloads = (['--font-heading', '--font-body'] as const).flatMap(
     {image && seo.imageAlt && <meta property="og:image:alt" content={seo.imageAlt} />}
     <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
     <script is:inline set:html={themeScript} />
+    {totalsScript && <script is:inline set:html={totalsScript} />}
     {preloads.map((href) => (
       <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />
     ))}

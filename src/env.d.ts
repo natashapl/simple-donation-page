@@ -12,4 +12,5 @@ declare module 'virtual:site' {
   export const updates: { title: string; date: string; Content: Content }[];
   export const themeCss: string;
   export const themeScript: string;
+  export const totalsScript: string | null;
 }

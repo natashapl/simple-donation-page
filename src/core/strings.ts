@@ -71,9 +71,9 @@ export const strings = {
   privacyGoogle:
     'When this page opens, your browser asks Google for the current totals, without cookies. Google receives your IP address and browser details, and its privacy policy applies.',
   privacyTotals:
-    'Your browser keeps on this device the last totals this page showed, so they can still be shown if newer ones cannot be loaded. The page stores nothing else there.',
+    'Your browser keeps on this device the last totals this page showed, so they can be shown while newer ones load, or if they cannot be loaded. The page stores nothing else there.',
   privacyTotalsAndTheme:
-    'Your browser keeps on this device the last totals this page showed, so they can still be shown if newer ones cannot be loaded, and your light or dark theme if you choose one. The page stores nothing else there.',
+    'Your browser keeps on this device the last totals this page showed, so they can be shown while newer ones load, or if they cannot be loaded, and your light or dark theme if you choose one. The page stores nothing else there.',
   privacyHost:
     'The company hosting this website may keep standard server logs, such as IP addresses and browser details.',
   shareFundraiser: 'Share fundraiser',

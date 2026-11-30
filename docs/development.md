@@ -79,12 +79,14 @@ A browser gives no value for a date it cannot read, so `badDates()` in `setup/cl
 
 ## Live totals (tracked mode)
 
-`components/LiveProgress.astro` builds the panel with a place for every figure; `client/live.ts` fills it from the totals address, once for each visit, without cookies or a referrer.
+`components/LiveProgress.astro` builds the panel with a place for every figure; `client/live.ts` fills it from the totals address, once for each visit, without cookies or a referrer. The request starts in the page’s head (`earlyRequestScript()` in `integrations/tracked.ts`) and the script takes up that same promise, asking itself only if the head could not. The inline script’s hash is in the security policy; it runs before the policy’s `<meta>` element, and its address is fixed at build time.
 
 - Everything received is checked by `readSummary()`, which carries on only the expected fields, and is set as text, never HTML.
 - Only totals are kept in `localStorage`, under the totals address. **Never store names or the list of donations**: a withdrawn name must not come back.
 - The page's own settings can hide more than was sent (names, count, how many donations), never show more.
-- Nothing in the panel may move when figures arrive: until then the percentage and remaining amount hold unseen text of a likely length (`data-reserve`), the number of donations has a line of its own, and the status has its lines reserved. Donation links never depend on the request.
+- States (`data-state`): `loading` (nothing stored: still shapes), `cached` (stored totals shown while asking), `ready`, `stale` and `unavailable`. Show shapes only in `loading`.
+- Nothing in the panel may move when figures arrive: until then each line holds unseen text of a likely length (`data-reserve`), which also sizes its shape; the number of donations has a line of its own, and the status has its lines reserved. Donation links never depend on the request.
+- Screen readers: the figures are `aria-hidden` until real, the area is `aria-busy` until the answer, and the status says that totals are loading, then that they loaded or why not. Do not move focus.
 - The status shows only the date of the totals; the exact time is in its `<time>` element. A stale total is shown with date and time.
 - The security policy allows connections to the totals address and `script.googleusercontent.com`, where Google redirects. A basic page may connect nowhere else.
 - The tracked page's JavaScript must stay within 12 KB compressed.

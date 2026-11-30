@@ -263,7 +263,7 @@ Google Apps Script has [usage limits](https://developers.google.com/apps-script/
 
 Usage will depend on the number of notifications you receive, website traffic and how often the script runs. A busy fundraiser may reach these limits.
 
-If Google is unavailable or a quota is exceeded, your website displays the last known totals for returning visitors when available. Otherwise, it displays a message that fundraising totals are temporarily unavailable. **Donation buttons continue to work independently of automatic tracking.**
+While the totals load, returning visitors see the totals their browser saw last, and first-time visitors see plain placeholder shapes. If Google is unavailable or a quota is exceeded, your website keeps displaying the last known totals for returning visitors when available. Otherwise, it displays a message that fundraising totals are temporarily unavailable. **Donation buttons continue to work independently of automatic tracking.**
 
 In initial tests using sample data, responses generally arrived within one or two seconds, although some took longer. Actual response times may vary. Your website indicates when no successful tracking check has occurred for two hours.
 

@@ -38,7 +38,11 @@ export default defineConfig({
         "base-uri 'none'",
         "form-action 'none'",
       ],
-      scriptDirective: { hashes: [sha256(source.themeScript)] },
+      scriptDirective: {
+        hashes: [source.themeScript, source.totalsScript].flatMap((script) =>
+          script === null ? [] : [sha256(script)],
+        ),
+      },
       styleDirective: { hashes: [sha256(source.themeCss)] },
     },
   },

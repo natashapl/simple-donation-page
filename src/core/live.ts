@@ -24,8 +24,16 @@ export interface PublicSummary {
   mayBeDelayed: boolean;
 }
 
+/** How the totals are asked for: no cookies, not even the page's address. */
+export const TOTALS_REQUEST = { credentials: 'omit', referrerPolicy: 'no-referrer' } as const;
+/** How long an answer is waited for, in milliseconds. */
+export const TOTALS_WAIT = 10_000;
+
 export const liveStrings = {
-  loading: 'Loading totals…',
+  /** Read aloud while shapes stand where the figures will be. */
+  loading: 'Loading fundraising totals',
+  /** Read aloud when they arrive, before the date shown. */
+  loaded: 'Fundraising totals loaded. ',
   unavailable: 'Totals are temporarily unavailable.',
   needsScript: 'Totals need JavaScript, which is turned off in this browser.',
   /** Followed by the date, which carries the exact time for software. */

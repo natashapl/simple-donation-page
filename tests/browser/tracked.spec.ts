@@ -7,6 +7,8 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import AxeBuilder from '@axe-core/playwright';
 import type { BrowserContext, Page } from '@playwright/test';
+import { contrastRatio } from '../../src/core/appearance/contrast.ts';
+import { PALETTE_IDS, resolveColors } from '../../src/core/appearance/palettes.ts';
 import { TOTALS_URL, TRACKED_ORIGIN } from '../fixtures/sites.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -62,7 +64,10 @@ test('shows the fetched totals and recent donations', async ({ page, context }) 
   ]) {
     await expect(panel).toContainText(text);
   }
-  await expect(status(page)).toHaveText(/^Updated November \d+, 2026$/);
+  await expect(status(page)).toHaveText(/^Fundraising totals loaded\. Updated November \d+, 2026$/);
+  // Only the date is shown; that they loaded is for screen readers.
+  expect((await status(page).locator('.sr-only').boundingBox())?.width).toBeLessThanOrEqual(1);
+  await expect(totals(page)).not.toHaveAttribute('aria-busy');
   // The exact time stays with the date.
   await expect(status(page).locator('time')).toHaveAttribute('datetime', summary().updatedAt);
   // The explanation of the total is in the privacy notice, not the panel.
@@ -135,7 +140,7 @@ test('says when newer donations may be missing', async ({ page, context }) => {
   await answer(context, () => summary({ mayBeDelayed: true }));
   await open(page);
   await expect(status(page)).toHaveText(
-    /^Updated November \d+, 2026\. Recent donations may not be included yet\.$/,
+    /^Fundraising totals loaded\. Updated November \d+, 2026\. Recent donations may not be included yet\.$/,
   );
 });
 
@@ -424,3 +429,273 @@ test('the tracked page stays within the script ceiling and hides its settings', 
   expect(gzipSync(script).length).toBeLessThanOrEqual(12 * 1024);
   expect(html + script).not.toMatch(/999\.99|Typed Donor/);
 });
+
+/* While the totals are on their way. */
+
+/** Answers the totals request only when the test lets it. */
+async function held(context: BrowserContext, body: () => unknown = summary) {
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((done) => {
+    release = done;
+  });
+  const asked: string[] = [];
+  await context.route(TOTALS_URL, async (route) => {
+    asked.push(route.request().method());
+    await gate;
+    const data = body();
+    await route.fulfill({
+      headers: SHARED,
+      contentType: 'application/json',
+      body: typeof data === 'string' ? data : JSON.stringify(data),
+    });
+  });
+  return {
+    asked,
+    release: () => {
+      release();
+    },
+  };
+}
+
+/** The shapes standing for text, as they are drawn. */
+const shapes = (page: Page) =>
+  page.locator('.panel [data-reserve]').evaluateAll((all) =>
+    all
+      .filter((element) => element.checkVisibility())
+      .map((element) => {
+        const drawn = getComputedStyle(element, '::after');
+        return { content: drawn.content, color: drawn.color, image: drawn.backgroundImage };
+      })
+      .filter((shape) => shape.content !== 'none'),
+  );
+
+const SEEN_THROUGH = 'rgba(0, 0, 0, 0)';
+
+for (const motion of ['no-preference', 'reduce'] as const) {
+  test(`a first visit shows still shapes and no figures, motion ${motion}`, async ({
+    page,
+    context,
+  }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    const { release } = await held(context);
+    await open(page);
+    await expect(totals(page)).toHaveAttribute('data-state', 'loading');
+    // The amount, the goal, the percentage, what remains, the number and the date.
+    const drawn = await shapes(page);
+    expect(drawn).toHaveLength(6);
+    for (const shape of drawn) {
+      expect(shape.color).toBe(SEEN_THROUGH);
+      expect(shape.image).toContain('linear-gradient');
+    }
+    await expect(page.locator('.panel')).not.toContainText(/\$|\d%|\d donations/);
+    await expect(page.locator('.bar')).toHaveAttribute('value', '0');
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    release();
+    await expect(totals(page)).toHaveAttribute('data-state', 'ready');
+    expect(await shapes(page)).toEqual([]);
+    await expect(page.locator('.live__placeholder')).toBeHidden();
+  });
+}
+
+test('tells screen readers only that totals are loading, then that they did', async ({
+  page,
+  context,
+}) => {
+  const { release } = await held(context);
+  await open(page);
+  await expect(totals(page)).toHaveAttribute('aria-busy', 'true');
+  await expect(status(page)).toHaveText('Loading fundraising totals');
+  expect((await status(page).boundingBox())?.width).toBeLessThanOrEqual(1);
+  // Nothing else in the live area is offered: no empty bar, no unseen text.
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
+  const offered = await page.locator('.live').ariaSnapshot();
+  expect(offered).toContain('Loading fundraising totals');
+  expect(offered).not.toMatch(/\d|goal|Updated/);
+  // Focus stays where the visitor put it.
+  const donate = page.getByRole('link', { name: 'Donate with PayPal' });
+  await donate.focus();
+  release();
+  await expect(totals(page)).toHaveAttribute('data-state', 'ready');
+  await expect(donate).toBeFocused();
+  await expect(totals(page)).not.toHaveAttribute('aria-busy');
+  await expect(page.getByRole('progressbar', { name: 'Progress toward goal' })).toBeVisible();
+});
+
+for (const width of [320, 375, 768, 1440]) {
+  test(`every line keeps its place as the figures arrive at ${String(width)}px`, async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const { release } = await held(context);
+    await open(page);
+    await page.evaluate(() => document.fonts.ready);
+    const places = () =>
+      page.locator('.panel [data-figure], .panel .button').evaluateAll((all) =>
+        all.map((element) => {
+          const { y, height } = element.getBoundingClientRect();
+          return { y: Math.round(y), height: Math.round(height) };
+        }),
+      );
+    const before = await places();
+    release();
+    await expect(totals(page)).toHaveAttribute('data-state', 'ready');
+    expect(await places()).toEqual(before);
+  });
+}
+
+test('a returning visit shows the stored totals at once, then the new ones', async ({
+  page,
+  context,
+}) => {
+  await answer(context, summary);
+  await open(page);
+  await expect(totals(page)).toHaveAttribute('data-state', 'ready');
+  const later = () => summary({ raisedMinor: 200_000, updatedAt: '2026-11-25T12:00:00.000Z' });
+  const { asked, release } = await held(context, later);
+  await page.reload();
+  await expect(totals(page)).toHaveAttribute('data-state', 'cached');
+  await expect(page.locator('.amount')).toHaveText('$1,475');
+  await expect(status(page)).toHaveText(/^Updated November 20, 2026$/);
+  // Still being checked, so screen readers can wait for the answer.
+  await expect(totals(page)).toHaveAttribute('aria-busy', 'true');
+  expect(await shapes(page)).toEqual([]);
+  await expect(page.getByRole('progressbar')).toHaveAttribute('value', '147500');
+  // Names are never stored, so none are shown yet.
+  await expect(recent(page)).toBeHidden();
+  const donate = page.getByRole('link', { name: 'Donate with PayPal' });
+  const before = await donate.boundingBox();
+  release();
+  await expect(totals(page)).toHaveAttribute('data-state', 'ready');
+  await expect(page.locator('.amount')).toHaveText('$2,000');
+  await expect(status(page)).toHaveText(/^Fundraising totals loaded\. Updated November 25, 2026$/);
+  await expect(totals(page)).not.toHaveAttribute('aria-busy');
+  expect((await donate.boundingBox())?.y).toBeCloseTo(before?.y ?? -1, 0);
+  expect(asked).toEqual(['GET']);
+});
+
+test('stored totals that cannot be used leave the loading shapes', async ({ page, context }) => {
+  await context.addInitScript((url) => {
+    const entry = (currency: string) =>
+      JSON.stringify({ currency, raisedMinor: 5, donationCount: 1, at: '2026-11-01' });
+    // Another currency for this campaign, and another campaign's totals.
+    localStorage.setItem(`donation-totals:${url}`, entry('EUR'));
+    localStorage.setItem(`donation-totals:${url}-other`, entry('USD'));
+  }, TOTALS_URL);
+  const { release } = await held(context);
+  await open(page);
+  await expect(totals(page)).toHaveAttribute('data-state', 'loading');
+  await expect(page.locator('.panel')).not.toContainText('$0.05');
+  release();
+  await expect(totals(page)).toHaveAttribute('data-state', 'ready');
+});
+
+test('asks once, from the head, before the page’s own script has arrived', async ({
+  page,
+  context,
+}) => {
+  const asked = await answer(context, summary);
+  let deliver: () => void = () => undefined;
+  const gate = new Promise<void>((done) => {
+    deliver = done;
+  });
+  await context.route(`${TRACKED_ORIGIN}/_astro/*.js`, async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.goto(`${TRACKED_ORIGIN}/`, { waitUntil: 'commit' });
+  await expect.poll(() => asked.length).toBe(1);
+  await expect(totals(page)).toHaveAttribute('data-state', 'loading');
+  deliver();
+  await expect(totals(page)).toHaveAttribute('data-state', 'ready');
+  await page.waitForTimeout(1000);
+  expect(asked).toHaveLength(1);
+});
+
+test('still asks, once, if the request in the head cannot be made', async ({ page, context }) => {
+  await context.addInitScript(() => {
+    const real = AbortSignal.timeout.bind(AbortSignal);
+    let first = true;
+    AbortSignal.timeout = (milliseconds) => {
+      if (!first) return real(milliseconds);
+      first = false;
+      throw new Error('Not available');
+    };
+  });
+  const asked = await answer(context, summary);
+  await open(page);
+  await expect(totals(page)).toHaveAttribute('data-state', 'ready');
+  expect(asked).toHaveLength(1);
+});
+
+test('the shapes take the progress color of every palette, theme and custom color', async ({
+  page,
+  context,
+}) => {
+  await held(context);
+  await open(page);
+  const check = async (surface: string, track: string) => {
+    await page.evaluate(
+      ([surfaceColor = '', trackColor = '']) => {
+        document.documentElement.style.setProperty('--color-surface', surfaceColor);
+        document.documentElement.style.setProperty('--color-progress-track', trackColor);
+      },
+      [surface, track],
+    );
+    const parts = [1, 3, 5].map((at) => parseInt(track.slice(at, at + 2), 16));
+    for (const shape of await shapes(page)) {
+      expect(shape.image).toContain(`rgb(${parts.join(', ')})`);
+    }
+  };
+  for (const palette of PALETTE_IDS) {
+    for (const mode of ['light', 'dark'] as const) {
+      const colors = resolveColors(palette, mode, {});
+      // The shapes can be told from the panel behind them.
+      expect(contrastRatio(colors.progressTrack, colors.surface)).toBeGreaterThan(1.05);
+      await check(colors.surface, colors.progressTrack);
+    }
+  }
+  await check('#FFFFFF', '#C0FFEE');
+});
+
+test('keeps the unseen text unseen in forced colors', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Forced colors are emulated in Chromium only');
+  await page.emulateMedia({ forcedColors: 'active' });
+  await held(context);
+  await open(page);
+  const drawn = await shapes(page);
+  expect(drawn).toHaveLength(6);
+  for (const shape of drawn) {
+    expect(shape.color).toBe(SEEN_THROUGH);
+    expect(shape.image).toContain('linear-gradient');
+  }
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  for (const state of ['loading', 'cached'] as const) {
+    test(`passes automated accessibility checks while ${state}, ${theme}`, async ({
+      page,
+      context,
+    }) => {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.setViewportSize({ width: 320, height: 900 });
+      if (state === 'cached') {
+        await answer(context, summary);
+        await open(page);
+        await expect(totals(page)).toHaveAttribute('data-state', 'ready');
+      }
+      await held(context);
+      await open(page);
+      await expect(totals(page)).toHaveAttribute('data-state', state);
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      expect(results.violations).toEqual([]);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      ).toBeLessThanOrEqual(0);
+    });
+  }
+}

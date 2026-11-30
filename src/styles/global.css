@@ -701,6 +701,16 @@ main:focus {
   content: attr(data-reserve);
 }
 
+/* While loading, a still shape in the progress track's color stands where each
+   line of text will be, as long as that text. The text itself is never seen. */
+.live[data-state='loading'] [data-reserve]::after {
+  background: linear-gradient(var(--color-progress-track), var(--color-progress-track)) center /
+    100% 0.7em no-repeat;
+  color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
 .live__figures {
   grid-area: 1 / 1;
   font-size: 1rem;
@@ -713,12 +723,21 @@ main:focus {
   line-height: 1.5;
 }
 
-.live[data-state='loading'] .live__figures,
 .live[data-state='unavailable'] .live__figures {
   visibility: hidden;
 }
 
-.live[data-state='loading'] .live__status,
+/* The shape standing for the date, where the status line will be. */
+.live__placeholder {
+  grid-area: 2 / 1;
+  margin: 0.375rem 0 0;
+  line-height: 1.5;
+}
+
+.live:not([data-state='loading']) .live__placeholder {
+  display: none;
+}
+
 .live[data-state='unavailable'] .live__status {
   grid-row: 1 / span 2;
   align-self: center;
@@ -975,6 +994,12 @@ html.js .live__unscripted {
 
   .button--pay {
     border: 2px solid LinkText;
+  }
+
+  /* The unseen text stays unseen, and its shape takes a system color. */
+  .live[data-state='loading'] [data-reserve]::after {
+    forced-color-adjust: none;
+    background-image: linear-gradient(GrayText, GrayText);
   }
 
   .bar {

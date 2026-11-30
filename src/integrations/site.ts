@@ -12,6 +12,7 @@ import { themeCss, themeInitScript } from '../core/appearance/theme.ts';
 import { ConfigError, parseConfigText, type ConfigIssue } from '../core/config/load.ts';
 import type { SiteConfig } from '../core/config/schema.ts';
 import { cleanName } from '../core/text.ts';
+import { earlyRequestScript } from './tracked.ts';
 
 export interface SiteSource {
   dir: string;
@@ -20,6 +21,8 @@ export interface SiteSource {
   warnings: string[];
   themeCss: string;
   themeScript: string;
+  /** Asks for the totals from the head of a tracked page; null on a basic one. */
+  totalsScript: string | null;
 }
 
 const updateFrontmatter = z.object({
@@ -62,6 +65,10 @@ export function loadSite(root: string, siteDir: string): SiteSource {
     warnings,
     themeCss: themeCss(config.appearance),
     themeScript: themeInitScript(config.appearance.themeToggle),
+    totalsScript:
+      config.mode === 'tracked' && config.tracking?.totalsUrl
+        ? earlyRequestScript(config.tracking.totalsUrl)
+        : null,
   };
 }
 
@@ -129,6 +136,7 @@ export function siteModule(source: SiteSource): { code: string; files: string[] 
     `export const updates = [${updates.join(', ')}];`,
     `export const themeCss = ${JSON.stringify(source.themeCss)};`,
     `export const themeScript = ${JSON.stringify(source.themeScript)};`,
+    `export const totalsScript = ${JSON.stringify(source.totalsScript)};`,
   ].join('\n');
   return { code, files };
 }

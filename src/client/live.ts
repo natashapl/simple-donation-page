@@ -1,7 +1,8 @@
 /**
  * Fills a tracked page with current totals: one request for each visit, no
- * polling. If it fails, the last totals this browser saw are shown and marked.
- * Donating never depends on any of this.
+ * polling. The last totals this browser saw are shown at once, and replaced when
+ * the answer arrives; if it does not, they stay, marked as old. Donating never
+ * depends on any of this.
  */
 import { figures, figureStrings, type FigureSettings, type Totals } from '../core/figures.ts';
 import {
@@ -9,6 +10,8 @@ import {
   readStored,
   readSummary,
   toStore,
+  TOTALS_REQUEST,
+  TOTALS_WAIT,
   type PublicDonation,
 } from '../core/live.ts';
 import { formatMoney } from '../core/money.ts';
@@ -26,17 +29,20 @@ interface Live {
   recentCount: number;
 }
 
+declare global {
+  interface Window {
+    /** The request the page's head already made (integrations/tracked.ts). */
+    donationTotals?: Promise<Response>;
+  }
+}
+
 const data = document.querySelector<HTMLElement>('[data-live]')?.dataset['live'];
 if (data) void start(JSON.parse(data) as Live);
 
 async function fetchSummary({ endpoint, currency }: Live) {
   try {
-    // No cookies, and not even the page's address, go with the request.
-    const response = await fetch(endpoint, {
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-      signal: AbortSignal.timeout(10_000),
-    });
+    const response = await (window.donationTotals ??
+      fetch(endpoint, { ...TOTALS_REQUEST, signal: AbortSignal.timeout(TOTALS_WAIT) }));
     return response.ok ? readSummary(await response.json(), currency) : null;
   } catch {
     return null;
@@ -45,6 +51,8 @@ async function fetchSummary({ endpoint, currency }: Live) {
 
 function showTotals(panel: HTMLElement, totals: Totals, settings: FigureSettings) {
   const shown = figures(totals, settings);
+  // Real figures from here on, for screen readers too.
+  panel.querySelector('.live__figures')?.removeAttribute('aria-hidden');
   for (const element of panel.querySelectorAll<HTMLElement>('[data-figure]')) {
     const name = element.dataset['figure'] as keyof typeof shown;
     if (element instanceof HTMLProgressElement) {
@@ -92,29 +100,49 @@ async function start(live: Live) {
   const panel = document.querySelector<HTMLElement>('[data-totals]');
   const status = panel?.querySelector('[role="status"]');
   const key = `donation-totals:${live.endpoint}`;
-  const when = (at: string) =>
-    new Intl.DateTimeFormat(live.locale, { dateStyle: 'long', timeStyle: 'short' }).format(
-      new Date(at),
-    );
+  const format = (at: string, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(live.locale, options).format(new Date(at));
+  /** "Updated" and the visitor's own date, keeping the exact time for software. */
+  const updated = (at: string) => {
+    const time = document.createElement('time');
+    time.dateTime = at;
+    time.textContent = format(at, { dateStyle: 'long' });
+    return [liveStrings.updated, time];
+  };
+
+  let stored = null;
+  try {
+    stored = readStored(localStorage.getItem(key), live.currency);
+  } catch {
+    // Storage is turned off.
+  }
+  // Stored totals are shown while newer ones are asked for.
+  if (panel && status && live.totals && stored) {
+    showTotals(panel, stored, live.totals);
+    panel.dataset['state'] = 'cached';
+    status.classList.remove('sr-only');
+    status.replaceChildren(...updated(stored.at));
+  }
 
   const summary = await fetchSummary(live);
   const section = document.querySelector<HTMLElement>('[data-recent]');
   if (summary && section) showRecent(section, summary.recent, live);
   if (!panel || !status || !live.totals) return;
 
+  if (summary) showTotals(panel, summary, live.totals);
+  panel.dataset['state'] = summary ? 'ready' : stored ? 'stale' : 'unavailable';
+  // Finished before the message changes, so that it is read out once, complete.
+  panel.removeAttribute('aria-busy');
+  status.classList.remove('sr-only');
+
   if (summary) {
-    showTotals(panel, summary, live.totals);
-    panel.dataset['state'] = 'ready';
+    const loaded = document.createElement('span');
+    loaded.className = 'sr-only';
+    loaded.textContent = liveStrings.loaded;
     const delayed = summary.mayBeDelayed ? liveStrings.delayed : '';
-    if (summary.updatedAt === null) status.textContent = delayed;
+    if (summary.updatedAt === null) status.replaceChildren(loaded, delayed);
     else {
-      const time = document.createElement('time');
-      time.dateTime = summary.updatedAt;
-      // The visitor's own date, as the fuller time of a stale total is.
-      time.textContent = new Intl.DateTimeFormat(live.locale, { dateStyle: 'long' }).format(
-        new Date(summary.updatedAt),
-      );
-      status.replaceChildren(liveStrings.updated, time, delayed && `. ${delayed}`);
+      status.replaceChildren(loaded, ...updated(summary.updatedAt), delayed && `. ${delayed}`);
     }
     try {
       localStorage.setItem(key, JSON.stringify(toStore(summary, new Date())));
@@ -123,14 +151,7 @@ async function start(live: Live) {
     }
     return;
   }
-
-  let stored = null;
-  try {
-    stored = readStored(localStorage.getItem(key), live.currency);
-  } catch {
-    // Storage is turned off.
-  }
-  if (stored) showTotals(panel, stored, live.totals);
-  panel.dataset['state'] = stored ? 'stale' : 'unavailable';
-  status.textContent = stored ? liveStrings.stale(when(stored.at)) : liveStrings.unavailable;
+  status.textContent = stored
+    ? liveStrings.stale(format(stored.at, { dateStyle: 'long', timeStyle: 'short' }))
+    : liveStrings.unavailable;
 }
