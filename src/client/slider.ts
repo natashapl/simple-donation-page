@@ -8,6 +8,7 @@ const position = slider?.querySelector('[role="status"]');
 
 if (slider && track && position) {
   const slides = [...track.querySelectorAll('figure')];
+  const dots = slider.querySelectorAll('.slider__dots span');
   const template = slider.dataset['position'] ?? '';
   const wrap = (index: number) => (index + slides.length) % slides.length;
   let current = 0;
@@ -19,6 +20,7 @@ if (slider && track && position) {
     current = index;
     const text = template.replace('{n}', String(index + 1));
     if (position.textContent !== text) position.textContent = text;
+    dots.forEach((dot, at) => dot.toggleAttribute('data-current', at === index));
     // Fetches the neighbours, so the next move does not show an empty frame.
     for (const step of [-1, 1]) {
       const image = slides[wrap(index + step)]?.querySelector('img');

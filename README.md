@@ -2,6 +2,10 @@
 
 A single web page where people can support you or your fundraiser. You host it yourself. Donations go through your own PayPal account, Cash App account, or both.
 
+**[Try the live demo](https://natashapl.github.io/simple-donation-page/).** It shows a made-up fundraiser and takes no donations.
+
+![The sample fundraiser page: a title, a photo with arrows to see the next one, the story, and a panel showing $1,475 raised of a $6,000 goal](docs/images/page.webp)
+
 - A general support page, or a fundraiser with a goal and progress bar
 - Your story, photos (a slider when there are two or more), recent donations, updates and contact links
 - Four color palettes, four font pairs, light and dark
@@ -73,6 +77,12 @@ npm run setup
 ```
 
 Open the address it shows (normally <http://localhost:4330/setup>). Check that it says you are editing `private/site`. The sample has made-up donations and links: replace or remove them. Choose **Save**, then stop the tool with Ctrl+C. [Setup guide](docs/setup.md).
+
+<p>
+  <img src="docs/images/setup-details.webp" width="32%" alt="Setup page, Website details: fields for the recipient name, page title, page type, website URL, currency and locale">
+  <img src="docs/images/setup-photos.webp" width="32%" alt="Setup page, Photos: two photos, each with a description and buttons to reorder or remove it">
+  <img src="docs/images/setup-appearance.webp" width="32%" alt="Setup page, Appearance: a choice of four color palettes and four pairs of fonts">
+</p>
 
 **4. Look at it.**
 

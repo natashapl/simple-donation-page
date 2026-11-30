@@ -85,6 +85,54 @@ test('follows swiping or scrolling', async ({ page }) => {
   await expectPhoto(page, 2);
 });
 
+test('the controls sit on the photo, and a dot follows it', async ({ page }) => {
+  await page.goto('/full/');
+  const dots = page.locator('.slider__dots span');
+  const current = () =>
+    dots.evaluateAll((all) => all.map((dot) => dot.hasAttribute('data-current')));
+  await expect(dots).toHaveCount(3);
+  await expect(page.locator('.slider__dots')).toHaveAttribute('aria-hidden', 'true');
+  expect(await current()).toEqual([true, false, false]);
+  // With room to spare every dot is full size, the current one longer.
+  const widths = () =>
+    dots.evaluateAll((all) => all.map((dot) => Math.round(dot.getBoundingClientRect().width)));
+  expect(await widths()).toEqual([18, 6, 6]);
+  // Scrolled by hand first: a scroll made during a button's move is undone.
+  await track(page).evaluate((element) => {
+    element.scrollTo({ left: element.clientWidth * 2, behavior: 'instant' });
+  });
+  await expect.poll(current).toEqual([false, false, true]);
+  await previous(page).click();
+  await expect.poll(current).toEqual([false, true, false]);
+  // The position in words is for screen readers.
+  expect((await position(page).boundingBox())?.width).toBeLessThanOrEqual(1);
+  const frame = await track(page).boundingBox();
+  const middle = (frame?.y ?? Infinity) + (frame?.height ?? 0) / 2;
+  for (const control of [page.locator('.slider__dots'), previous(page), next(page)]) {
+    const box = await control.boundingBox();
+    expect(box?.x).toBeGreaterThan(frame?.x ?? Infinity);
+    expect(box?.y).toBeGreaterThan(middle);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThan((frame?.x ?? 0) + (frame?.width ?? 0));
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThan((frame?.y ?? 0) + (frame?.height ?? 0));
+  }
+});
+
+test('the dots and arrows stay apart on a narrow screen with large text', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/long/');
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
+  const [dots, back, forward] = await Promise.all(
+    [page.locator('.slider__dots'), previous(page), next(page)].map((control) =>
+      control.boundingBox(),
+    ),
+  );
+  expect((dots?.x ?? 0) + (dots?.width ?? 0)).toBeLessThanOrEqual(back?.x ?? 0);
+  expect(back?.width).toBeCloseTo(44, 0);
+  expect(forward?.height).toBeCloseTo(44, 0);
+});
+
 test('never moves by itself', async ({ page }) => {
   await page.clock.install();
   await page.goto('/full/');

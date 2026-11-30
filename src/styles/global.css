@@ -288,17 +288,21 @@ main:focus {
   width: 100%;
   object-fit: cover;
   aspect-ratio: 1.7;
-  border-radius: 0.75rem;
+  border-radius: 1.25rem;
 }
 
 /* Two or more photos: one at a time, moved only by the visitor. */
+
+.slider {
+  position: relative;
+}
 
 .slider__track {
   display: flex;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  border-radius: 0.75rem;
+  border-radius: 1.25rem;
 }
 
 .slider__slide {
@@ -314,25 +318,77 @@ main:focus {
   scrollbar-width: none;
 }
 
+/* A photo can be any color, so the controls on it keep their own in both
+   themes: white on dark. They are sized in pixels, so that larger text does not
+   spread them over the picture. */
 .slider__controls {
+  position: absolute;
+  inset-inline: 12px;
+  bottom: 12px;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+  justify-content: space-between;
+  gap: 8px;
+  /* Swiping between the controls still reaches the photo. */
+  pointer-events: none;
 }
 
-.slider__controls p {
-  flex: 1 1 8rem;
+.slider__dots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
-  margin: 0;
-  color: var(--color-muted-text);
-  font-size: 0.875rem;
+  padding: 7px 8px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 65%);
+}
+
+/* With many photos in a narrow frame the dots grow narrower. */
+.slider__dots span {
+  width: 6px;
+  min-width: 2px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 65%);
+}
+
+.slider__dots span[data-current] {
+  flex-shrink: 0;
+  width: 18px;
+  background: #fff;
+}
+
+.slider__arrows {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
 }
 
 .slider__controls .button {
-  min-width: 2.75rem;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-color: rgb(255 255 255 / 85%);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 65%);
+  color: #fff;
+}
+
+.slider__controls .button:hover {
+  background: rgb(0 0 0 / 85%);
+}
+
+/* White inside black shows on any photo. */
+.slider__controls .button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px #000;
+}
+
+.slider__controls svg {
+  width: 20px;
+  height: 20px;
 }
 
 @media (min-width: 50rem) {
@@ -860,6 +916,19 @@ html.js .live__unscripted {
 }
 
 @media (forced-colors: active) {
+  .slider__dots {
+    border: 1px solid CanvasText;
+  }
+
+  .slider__dots span {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .slider__dots span[data-current] {
+    background: Highlight;
+  }
+
   .button--pay {
     border: 2px solid LinkText;
   }

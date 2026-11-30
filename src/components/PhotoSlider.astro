@@ -9,6 +9,10 @@ interface Props {
 
 const { photos } = Astro.props;
 const total = String(photos.length);
+const steps = [
+  { step: -1, label: strings.previousPhoto, path: 'M16 10H4m5-5-5 5 5 5' },
+  { step: 1, label: strings.nextPhoto, path: 'M4 10h12m-5-5 5 5-5 5' },
+];
 ---
 
 {/* Without JavaScript this is a row of photos to swipe or scroll through. */}
@@ -18,14 +22,34 @@ const total = String(photos.length);
       <Photo class="slider__slide" photo={photo} priority={index === 0} />
     ))}
   </div>
+  {/* Over the bottom of the photo. The dots are a picture of what is said aloud. */}
   <div class="slider__controls needs-js">
-    <p role="status">{strings.photoPosition('1', total)}</p>
-    <button type="button" class="button" data-step="-1" aria-label={strings.previousPhoto}>
-      <span aria-hidden="true">&#8592;</span>
-    </button>
-    <button type="button" class="button" data-step="1" aria-label={strings.nextPhoto}>
-      <span aria-hidden="true">&#8594;</span>
-    </button>
+    <p class="sr-only" role="status">
+      {strings.photoPosition('1', total)}
+    </p>
+    <div class="slider__dots" aria-hidden="true">
+      {photos.map((_, index) => (
+        <span data-current={index === 0 ? '' : undefined} />
+      ))}
+    </div>
+    <div class="slider__arrows">
+      {steps.map(({ step, label, path }) => (
+        <button type="button" class="button" data-step={step} aria-label={label}>
+          <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d={path} />
+          </svg>
+        </button>
+      ))}
+    </div>
   </div>
   <script>
     import '../client/slider.ts';
