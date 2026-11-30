@@ -12,6 +12,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "deploy": "node scripts/deploy.ts",
     "setup": "astro dev --config astro.setup.config.ts --ignore-lock --open /setup",
     "check": "astro check",
     "build:script": "node scripts/build-apps-script.ts",

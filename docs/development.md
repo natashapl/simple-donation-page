@@ -59,6 +59,7 @@ site folder ── integrations/site.ts ── virtual:site ── pages/index.a
 | `src/assets/fonts/` | Self-hosted WOFF2 files, licences and `manifest.json` |
 | `src/setup/` | The setup tool (below) |
 | `scripts/` | Test sites and servers, audit and demonstration builds, script build, `check-totals.ts` |
+| `scripts/deploy.ts` | `npm run deploy`: builds the owner's page and replaces the `gh-pages` branch with it, through a temporary Git index. It refuses the sample and any branch that does not hold a published page |
 | `tests/` | `unit/`, `browser/`, `fixtures/` (all fictional) |
 | `site/` | Fictional sample. `private/` and `references/` are ignored by Git |
 

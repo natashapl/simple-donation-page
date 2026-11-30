@@ -73,6 +73,7 @@ If you forget, nothing breaks, but you see the sample page. A sample build is a 
 Basic and tracked pages are both ordinary files: HTML, pictures and fonts. Any web host that serves files over HTTPS can publish them. Nothing has to run on the host.
 
 > The two guides below have not yet been tried with this project on a live host.
+> For GitHub Pages, `npm run deploy` does the building and uploading.
 
 ### Build your page
 
@@ -94,15 +95,34 @@ To update, upload the new contents over the old.
 
 ### GitHub Pages
 
-Use this for your own page only if you accept a **public** repository. GitHub [permits donation buttons and crowdfunding links](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features), but not sites mainly for business or commerce.
+GitHub [permits donation buttons and crowdfunding links](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features), but not sites mainly for business or commerce.
 
-1. Create a **new, separate** public repository for your page, such as `my-donation-page`. Never put your `private/` folder in it, or in your copy of this project.
-2. Upload **everything inside** `dist/`, including the empty file `.nojekyll` that the build adds. Without it, GitHub leaves out the `_astro` folder.
-3. In the repository: **Settings**, **Pages**, publish from your branch.
-4. For your own address, type it under **Custom domain** and save **first**. Then, where your domain's DNS is managed, add a CNAME record for it pointing to `yourusername.github.io`. See [GitHub's guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site). Turn on **Enforce HTTPS** when offered.
-5. Without your own address, the page is at `https://yourusername.github.io/my-donation-page/`. Set exactly that as `site.url` before building.
+One command builds your page and publishes it to a branch named `gh-pages` in your copy of this project:
 
-To update, upload the new files, keeping the `CNAME` file GitHub created. Earlier versions stay visible in the repository's history, including amounts and names you later removed.
+```bash
+npm run deploy
+```
+
+It uses `private/site`, or the folder `SITE_DIR` names, and never the sample. Only the built page is sent: not your settings file, not your original photos, not anything else in `private/`. Your own branch and files are left as they are.
+
+**You need** your copy of this project in a GitHub repository that you can push to. A public repository works on a free account. A private one needs a paid plan, such as GitHub Pro. **The website is public either way.**
+
+**The first time:**
+
+1. Add your website URL (`npm run setup`, or `site.url`): your own domain, such as `https://give.example.org/`, or `https://yourusername.github.io/your-repository/`. Include the final folder in the second.
+2. Check your page with `npm run dev`, with `SITE_DIR` set. Then run `npm run deploy`.
+3. In the repository on GitHub: **Settings**, **Pages**. Choose **Deploy from a branch**, then **gh-pages** and **/ (root)**.
+4. With your own domain:
+   - Check that **Custom domain** shows it, or type it and save. The command adds the `CNAME` file that tells GitHub which domain to use.
+   - Where your domain's DNS is managed, add a CNAME record for it pointing to `yourusername.github.io`, without the repository name. Add it after GitHub knows the domain, or verify the domain first (below). See [GitHub's guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site).
+   - Recommended: in your **account** settings, under **Pages**, [verify your domain](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages), so that nobody else can claim it.
+5. Turn on **Enforce HTTPS** when GitHub offers it. This can take up to a day.
+
+**To update**, after changing your settings, text or photos, run `npm run deploy` again. With tracking on, new donations need nothing.
+
+Each deployment replaces the branch, which keeps only the latest version. GitHub may keep older files for a while, so treat anything you have published as public. If the branch holds something this command would not have published, it stops and leaves it alone.
+
+A repository has one Pages website. Do not run the **Demonstration** workflow in the repository that holds your own page: it is for publishing the sample.
 
 ### Other hosts
 

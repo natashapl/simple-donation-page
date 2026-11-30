@@ -87,7 +87,7 @@ npm run build       # creates the dist folder
 npm run preview     # check that dist shows your page
 ```
 
-Upload the contents of `dist/` to your web host. [Publishing and privacy](docs/publishing.md) explains this, and what becomes public.
+Upload the contents of `dist/` to your web host. For GitHub Pages, `npm run deploy` builds and publishes in one step instead. [Publishing and privacy](docs/publishing.md) explains both, and what becomes public.
 
 ## Commands
 
@@ -97,6 +97,7 @@ Upload the contents of `dist/` to your web host. [Publishing and privacy](docs/p
 | `npm run dev` | Previews your page while you edit |
 | `npm run build` | Creates the finished page in `dist/` |
 | `npm run preview` | Shows what is in `dist/` |
+| `npm run deploy` | Builds your page and publishes it to GitHub Pages ([guide](docs/publishing.md#github-pages)) |
 | `npm test` | Runs the unit tests |
 | `npm run verify` | Runs every check ([developer guide](docs/development.md#testing)) |
 
