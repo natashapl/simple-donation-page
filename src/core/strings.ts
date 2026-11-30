@@ -91,5 +91,6 @@ export const strings = {
   photoPosition: (number: string, total: string) => `Photo ${number} of ${total}`,
   contact: 'Contact',
   footerLinks: 'Contact and social links',
-  attribution: 'Built with an open-source donation page',
+  builtWith: 'Built with',
+  projectName: 'Simple Donation Page',
 } as const;

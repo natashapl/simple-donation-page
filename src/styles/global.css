@@ -956,9 +956,9 @@ html.js .live__unscripted {
   padding: 0.25rem 0;
 }
 
+/* The link's own padding gives this line the height of the other footer links. */
 .footer .attribution {
   margin: 0;
-  padding: 0.25rem 0;
 }
 
 .privacy-notice {
