@@ -1,17 +1,21 @@
 ---
 /**
  * The totals of a tracked page, filled in by client/live.ts. Every line has its
- * place before the figures arrive, so nothing below moves.
+ * place before the figures arrive, so nothing below moves: until then the line
+ * of figures is as long as likely text ("data-reserve"), unseen.
  */
 import { config } from 'virtual:site';
 import { figureStrings, type FigureSettings } from '../core/figures.ts';
 import { liveStrings } from '../core/live.ts';
+import { formatMoney } from '../core/money.ts';
 
 interface Props {
   settings: FigureSettings;
 }
 
 const { goalMinor, showRemaining, showCount } = Astro.props.settings;
+const money = (minor: number) =>
+  formatMoney(minor, Astro.props.settings.currency, Astro.props.settings.locale);
 ---
 
 <h2 class="eyebrow" id="progress-heading">
@@ -40,16 +44,25 @@ const { goalMinor, showRemaining, showCount } = Astro.props.settings;
     {(goalMinor !== null || showCount) && (
       <p class="stats">
         {goalMinor !== null && (
-          <span id="progress-status" data-figure="status">
+          <span
+            id="progress-status"
+            data-figure="status"
+            data-reserve={figureStrings.underOnePercent}
+          />
+        )}
+        {goalMinor !== null && (
+          <span
+            class="difference"
+            data-figure="difference"
+            data-reserve={figureStrings.remaining(money(goalMinor))}
+            hidden={!showRemaining}
+          />
+        )}
+        {showCount && (
+          <span class="stats__count" data-figure="count">
             &nbsp;
           </span>
         )}
-        {showCount && <span data-figure="count">&nbsp;</span>}
-      </p>
-    )}
-    {goalMinor !== null && (
-      <p class="difference" data-figure="difference" hidden={!showRemaining}>
-        &nbsp;
       </p>
     )}
   </div>
@@ -57,4 +70,3 @@ const { goalMinor, showRemaining, showCount } = Astro.props.settings;
     {liveStrings.loading}
   </p>
 </div>
-<p class="as-of">{liveStrings.about}</p>

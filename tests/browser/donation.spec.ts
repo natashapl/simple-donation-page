@@ -23,8 +23,13 @@ async function stubProviders(context: BrowserContext) {
   return requests;
 }
 
-const CASH_NOTE = 'When Cash App asks for a note, please include “Donation.”';
-const ONE_NOTICE = 'Payment links open in a new tab or app.';
+const CASH_NOTE = 'Please include “Donation” in your payment note.';
+const PAYPAL_OPTIONS = 'PayPal, Venmo or credit/debit card, where available';
+const NAME_INVITE =
+  'Donations are anonymous to the public by default. To share your name, include this in your payment note';
+/** Said after each link's label, and shown when a pointer rests on it. */
+const SPOKEN = '(opens in a new tab or app)';
+const TOOLTIP = 'Opens in a new tab or app';
 
 /** One entry for each button, with everything the page offers listed beside it. */
 const SITES = [
@@ -33,7 +38,6 @@ const SITES = [
     url: SANDBOX_URL,
     label: 'Make a donation',
     name: 'PayPal',
-    notice: 'Opens PayPal in a new tab or app',
     hosts: ['paypal.com'],
   },
   {
@@ -41,7 +45,6 @@ const SITES = [
     url: LIVE_URL,
     label: 'Give with PayPal',
     name: 'PayPal',
-    notice: 'Opens PayPal in a new tab or app',
     hosts: ['paypal.com'],
   },
   {
@@ -49,7 +52,6 @@ const SITES = [
     url: CASH_URL,
     label: 'Make a donation',
     name: 'Cash App',
-    notice: 'Opens Cash App in a new tab or app',
     hosts: ['cash.app'],
     note: CASH_NOTE,
   },
@@ -58,7 +60,6 @@ const SITES = [
     url: LIVE_URL,
     label: 'Donate with PayPal',
     name: 'PayPal',
-    notice: ONE_NOTICE,
     hosts: ['paypal.com', 'cash.app'],
   },
   {
@@ -66,7 +67,6 @@ const SITES = [
     url: CASH_URL,
     label: 'Donate with Cash App',
     name: 'Cash App',
-    notice: ONE_NOTICE,
     hosts: ['paypal.com', 'cash.app'],
     note: CASH_NOTE,
   },
@@ -85,9 +85,10 @@ async function newTab(context: BrowserContext, activate: () => Promise<unknown>)
   return tab;
 }
 
-for (const { site, url, label, name, notice, hosts, note } of SITES) {
+for (const { site, url, label, name, hosts, note } of SITES) {
   test.describe(`${name} link on ${site}`, () => {
-    const link = (page: Page) => page.getByRole('link', { name: label, exact: true });
+    const link = (page: Page) =>
+      page.getByRole('link', { name: `${label} ${SPOKEN}`, exact: true });
 
     test('is one native link that announces the new tab', async ({ page }) => {
       await page.goto(`/${site}/`);
@@ -95,9 +96,14 @@ for (const { site, url, label, name, notice, hosts, note } of SITES) {
       await expect(link(page)).toHaveAttribute('target', '_blank');
       await expect(link(page)).toHaveAttribute('rel', 'noopener noreferrer');
       await expect(link(page)).toHaveAccessibleDescription(
-        [note, notice].filter(Boolean).join(' '),
+        [name === 'PayPal' ? PAYPAL_OPTIONS : '', note].filter(Boolean).join(' '),
       );
-      await expect(page.getByText(notice)).toBeVisible();
+      // The new tab is in the link's name and tooltip, and takes no room on screen.
+      await expect(link(page)).toHaveAttribute('title', TOOLTIP);
+      const hidden = await link(page).locator('.sr-only').boundingBox();
+      expect(hidden?.width).toBeLessThanOrEqual(1);
+      expect(hidden?.height).toBeLessThanOrEqual(1);
+      await expect(page.locator('.panel')).not.toContainText('Payment links open');
       for (const attribute of ['role', 'onclick', 'tabindex']) {
         expect(await link(page).getAttribute(attribute)).toBeNull();
       }
@@ -254,6 +260,11 @@ test('a Cash App page speaks of Cash App only', async ({ page }) => {
   await expect(page.locator('.donor-privacy__phrase')).toHaveText(
     'Donation. Display my name publicly as [your name]',
   );
+  // Cash App asks everyone for a note, and the phrase already holds the word.
+  await expect(page.locator('.donor-privacy')).toContainText(`${NAME_INVITE}:`);
+  await expect(page.locator('.donor-privacy p').last()).toHaveText(
+    'Names are reviewed before publication.',
+  );
   const notice = await privacy(page);
   await expect(notice).toContainText('Cash App processes payments, in US dollars.');
   await expect(notice).toContainText('generally limited to people in the United States');
@@ -272,21 +283,20 @@ test('a page with both lays them out as designed and explains each', async ({ pa
         .filter((element) => !element.matches('.donate__way'))
         .map((element) => (element as HTMLElement).innerText.trim()),
     );
-  expect(order).toEqual([
+  // What screen readers alone are told is left out.
+  expect(order.map((text) => text.replace(SPOKEN, '').trim())).toEqual([
     'Donate with PayPal',
     'PayPal, Venmo or credit/debit card, where available',
     'Donate with Cash App',
     CASH_NOTE,
-    ONE_NOTICE,
     'Donor privacy',
-    'Donations are anonymous to the public by default. To share your name publicly, include the following in your payment note, where available:',
+    `${NAME_INVITE}, where available:`,
     'Display my name publicly as [your name]',
-    'In Cash App, start the note with “Donation.”',
-    'Names are reviewed before publication.',
+    'For Cash App, start your note with “Donation”. Names are reviewed before publication.',
     'Share fundraiser',
   ]);
-  await expect(page.locator('.button--primary')).toHaveText('Donate with PayPal');
-  await expect(page.locator('.button--secondary')).toHaveText('Donate with Cash App');
+  await expect(page.locator('.button--primary')).toContainText('Donate with PayPal');
+  await expect(page.locator('.button--secondary')).toContainText('Donate with Cash App');
   // Tab reaches the buttons in the order shown.
   await page.getByRole('link', { name: 'Donate with PayPal' }).focus();
   await page.keyboard.press('Shift+Tab');
@@ -308,7 +318,7 @@ test('recognition instructions appear only when recognition is offered', async (
   await expect(page.locator('.donor-privacy__phrase')).toHaveText(
     'Display my name publicly as [your name]',
   );
-  await expect(page.locator('.donor-privacy')).not.toContainText('In Cash App');
+  await expect(page.locator('.donor-privacy')).not.toContainText('For Cash App');
   await page.goto('/general/');
   await expect(page.locator('.donor-privacy')).toContainText(
     'This page does not show donor names.',

@@ -59,11 +59,17 @@ test('shows the fetched totals and recent donations', async ({ page, context }) 
     '2% of goal',
     '23 donations',
     '$58,525 to go',
-    'updated from donation notifications and records kept by the organizer',
   ]) {
     await expect(panel).toContainText(text);
   }
-  await expect(status(page)).toHaveText(/^Last updated November \d+, 2026 at .+\.$/);
+  await expect(status(page)).toHaveText(/^Updated November \d+, 2026$/);
+  // The exact time stays with the date.
+  await expect(status(page).locator('time')).toHaveAttribute('datetime', summary().updatedAt);
+  // The explanation of the total is in the privacy notice, not the panel.
+  await expect(panel).not.toContainText('records kept by the organizer');
+  await expect(page.locator('.privacy-notice')).toContainText(
+    'This total is updated from donation notifications and records kept by the organizer. It may be delayed or corrected later, for example after a refund.',
+  );
   const bar = page.getByRole('progressbar', { name: 'Progress toward goal' });
   await expect(bar).toHaveAttribute('value', '147500');
   await expect(bar).toHaveAccessibleDescription('2% of goal');
@@ -128,7 +134,9 @@ test('forgets a name once it is withdrawn', async ({ page, context }) => {
 test('says when newer donations may be missing', async ({ page, context }) => {
   await answer(context, () => summary({ mayBeDelayed: true }));
   await open(page);
-  await expect(status(page)).toContainText('Recent donations may not be included yet.');
+  await expect(status(page)).toHaveText(
+    /^Updated November \d+, 2026\. Recent donations may not be included yet\.$/,
+  );
 });
 
 test('shows an amount above the goal, and an unknown count as nothing', async ({
@@ -139,6 +147,24 @@ test('shows an amount above the goal, and an unknown count as nothing', async ({
   await open(page);
   await expect(page.locator('.difference')).toHaveText('$1 above the goal');
   await expect(page.locator('.panel')).not.toContainText('donations');
+});
+
+test('puts the percentage and the remaining amount on one line when there is room', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await answer(context, () => summary());
+  await open(page);
+  await expect(totals(page)).toHaveAttribute('data-state', 'ready');
+  const [percent, remaining, bar] = await Promise.all(
+    ['[data-figure="status"]', '[data-figure="difference"]', '.bar'].map((selector) =>
+      page.locator(selector).boundingBox(),
+    ),
+  );
+  expect(remaining?.y).toBeCloseTo(percent?.y ?? -1, 0);
+  expect(remaining?.x ?? 0).toBeGreaterThan((percent?.x ?? 0) + (percent?.width ?? 0));
+  expect(percent?.y ?? 0).toBeGreaterThan(bar?.y ?? Infinity);
 });
 
 test('shows names only as text', async ({ page, context }) => {
@@ -267,6 +293,7 @@ for (const [width, name, body] of [
   [320, 'current totals', summary({ mayBeDelayed: true })],
   [1440, 'current totals', summary()],
   [320, 'no totals', 'broken'],
+  [1440, 'totals without a count', summary({ donationCount: null })],
 ] as const) {
   test(`nothing in the panel moves as ${name} arrive at ${String(width)}px`, async ({
     page,

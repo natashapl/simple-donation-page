@@ -1,10 +1,26 @@
 ---
+/**
+ * Names what pressing it will do. Both choices are in the page and the theme's
+ * own rules show one, so it is right before any script runs.
+ */
 import { strings } from '../core/strings.ts';
+import MoonIcon from './MoonIcon.astro';
+import SunIcon from './SunIcon.astro';
+
+const choices = [
+  { to: 'dark', text: strings.themeToDark, Icon: MoonIcon },
+  { to: 'light', text: strings.themeToLight, Icon: SunIcon },
+];
 ---
 
-<button type="button" class="button theme-toggle needs-js" aria-pressed="false" data-theme-toggle>
-  <span class="theme-toggle__mark" aria-hidden="true"></span>
-  {strings.themeToggle}
+<button type="button" class="button theme-toggle needs-js" data-theme-toggle>
+  {choices.map(({ to, text, Icon }) => (
+    <span class={`theme-toggle__choice theme-toggle__choice--${to}`}>
+      <Icon />
+      <span aria-hidden="true">{text.label}</span>
+      <span class="sr-only">{text.action}</span>
+    </span>
+  ))}
 </button>
 
 <script>

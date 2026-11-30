@@ -43,13 +43,13 @@ const titled = progress !== null || live !== null;
           {progress.status}
         </progress>
       )}
-      {(progress.status || progress.count) && (
+      {(progress.status || progress.difference || progress.count) && (
         <p class="stats">
           {progress.status && <span id="progress-status">{progress.status}</span>}
-          {progress.count && <span>{progress.count}</span>}
+          {progress.difference && <span class="difference">{progress.difference}</span>}
+          {progress.count && <span class="stats__count">{progress.count}</span>}
         </p>
       )}
-      {progress.difference && <p class="difference">{progress.difference}</p>}
       {progress.asOf && <p class="as-of">{progress.asOf}</p>}
     </>
   )}

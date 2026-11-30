@@ -83,7 +83,8 @@ A browser gives no value for a date it cannot read, so `badDates()` in `setup/cl
 - Everything received is checked by `readSummary()`, which carries on only the expected fields, and is set as text, never HTML.
 - Only totals are kept in `localStorage`, under the totals address. **Never store names or the list of donations**: a withdrawn name must not come back.
 - The page's own settings can hide more than was sent (names, count, how many donations), never show more.
-- Nothing in the panel may move when figures arrive. Donation links never depend on the request.
+- Nothing in the panel may move when figures arrive: until then the percentage and remaining amount hold unseen text of a likely length (`data-reserve`), the number of donations has a line of its own, and the status has its lines reserved. Donation links never depend on the request.
+- The status shows only the date of the totals; the exact time is in its `<time>` element. A stale total is shown with date and time.
 - The security policy allows connections to the totals address and `script.googleusercontent.com`, where Google redirects. A basic page may connect nowhere else.
 - The tracked page's JavaScript must stay within 12 KB compressed.
 - Tests answer the request themselves. **Tests never contact Google.**
@@ -201,7 +202,8 @@ Add a route in `server/handler.ts` that calls `check()` first, with `null` for r
 
 ## Decisions to keep
 
-- A donation button is a plain link opening its provider in a new tab: PayPal, Cash App or both. No payment script, SDK or popup.
+- A donation button is a plain link opening its provider in a new tab: PayPal, Cash App or both. No payment script, SDK or popup. The new tab is told by the icon, the `title` and hidden text in the link (`strings.newTab`), not by a visible sentence.
+- Text for screen readers only takes the `sr-only` class (`styles/global.css`), on the public page and the setup page. Do not use it on anything that can take focus.
 - Money is integer minor units; amounts enter as strings.
 - All CSS is inline, from one set of sources. Only the chosen pair's upright Latin fonts are preloaded.
 - WCAG 2.2 AA: native elements first, visible focus, 320px reflow, works without JavaScript.

@@ -55,7 +55,7 @@ function showTotals(panel: HTMLElement, totals: Totals, settings: FigureSettings
     const text = shown[name] as string | null;
     // A line that was planned for keeps its place; going above the goal adds one.
     if (name === 'difference') element.hidden = text === null && !settings.showRemaining;
-    element.textContent = text ?? ' ';
+    element.textContent = text ?? ' ';
   }
 }
 
@@ -105,12 +105,17 @@ async function start(live: Live) {
   if (summary) {
     showTotals(panel, summary, live.totals);
     panel.dataset['state'] = 'ready';
-    status.textContent = [
-      summary.updatedAt ? liveStrings.updated(when(summary.updatedAt)) : '',
-      summary.mayBeDelayed ? liveStrings.delayed : '',
-    ]
-      .join(' ')
-      .trim();
+    const delayed = summary.mayBeDelayed ? liveStrings.delayed : '';
+    if (summary.updatedAt === null) status.textContent = delayed;
+    else {
+      const time = document.createElement('time');
+      time.dateTime = summary.updatedAt;
+      // The visitor's own date, as the fuller time of a stale total is.
+      time.textContent = new Intl.DateTimeFormat(live.locale, { dateStyle: 'long' }).format(
+        new Date(summary.updatedAt),
+      );
+      status.replaceChildren(liveStrings.updated, time, delayed && `. ${delayed}`);
+    }
     try {
       localStorage.setItem(key, JSON.stringify(toStore(summary, new Date())));
     } catch {

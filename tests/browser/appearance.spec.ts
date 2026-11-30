@@ -87,22 +87,35 @@ for (const [site, , typography] of PAIRS) {
 test.describe('theme choice', () => {
   const dark = rgb(PALETTES.botanical.dark.background);
   const light = rgb(PALETTES.botanical.light.background);
-  const toggle = (page: Page) => page.getByRole('button', { name: 'Dark theme' });
+  const toggle = (page: Page) =>
+    page.getByRole('button', { name: /^Switch to (dark|light) mode$/ });
+  /** The button names the theme it would switch to, with that theme's icon. */
+  const offers = async (page: Page, theme: 'dark' | 'light') => {
+    const button = toggle(page);
+    await expect(button).toHaveAccessibleName(`Switch to ${theme} mode`);
+    await expect(button).not.toHaveAttribute('aria-pressed');
+    const words = theme === 'dark' ? 'Dark mode' : 'Light mode';
+    await expect(button.getByText(words, { exact: true })).toBeVisible();
+    await expect(button.locator('svg:visible')).toHaveCount(1);
+    // The sun is drawn with a circle; the moon is not.
+    await expect(button.locator('svg:visible circle')).toHaveCount(theme === 'light' ? 1 : 0);
+    await expect(button.locator('svg:visible')).toHaveAttribute('aria-hidden', 'true');
+  };
 
   test('follows the system until chosen, then remembers the choice', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/full/');
-    await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+    await offers(page, 'dark');
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+    await offers(page, 'light');
     expect(await background(page)).toBe(dark);
     expect(await page.evaluate(() => localStorage.length)).toBe(0);
 
     await toggle(page).click();
-    await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+    await offers(page, 'dark');
     expect(await background(page)).toBe(light);
     await page.reload();
-    await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+    await offers(page, 'dark');
     expect(await background(page)).toBe(light);
     expect(await page.evaluate(() => ({ ...localStorage }))).toEqual({ theme: 'light' });
   });
@@ -125,6 +138,7 @@ test.describe('theme choice', () => {
       theme: 'dark',
       background: dark,
     });
+    await offers(page, 'light');
   });
 
   test('works when storage is blocked', async ({ page }) => {
@@ -138,7 +152,7 @@ test.describe('theme choice', () => {
     });
     await page.goto('/full/');
     await toggle(page).click();
-    await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+    await offers(page, 'light');
     expect(await background(page)).toBe(dark);
   });
 

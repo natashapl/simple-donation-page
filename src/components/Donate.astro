@@ -20,6 +20,8 @@ const [main = 'paypal'] = offered;
     <>
       {action.links.map((link, index) => {
         const text = strings.providers[link.provider];
+        // What is written under a button belongs to its description.
+        const describedBy = [text.options && 'donate-options', text.paymentNote && 'donate-note'];
         return (
           <div class="donate__way">
             <a
@@ -30,12 +32,18 @@ const [main = 'paypal'] = offered;
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              aria-describedby={text.paymentNote ? 'donate-note donate-notice' : 'donate-notice'}
+              title={strings.newTab.tooltip}
+              aria-describedby={describedBy.filter(Boolean).join(' ')}
             >
               {link.label}
               <ExternalIcon />
+              <span class="sr-only">{strings.newTab.spoken}</span>
             </a>
-            {text.options && <p class="donate__info">{text.options}</p>}
+            {text.options && (
+              <p class="donate__info" id="donate-options">
+                {text.options}
+              </p>
+            )}
             {text.paymentNote && (
               <p class="donate__note" id="donate-note">
                 {text.paymentNote}
@@ -44,9 +52,6 @@ const [main = 'paypal'] = offered;
           </div>
         );
       })}
-      <p class="donate__notice" id="donate-notice">
-        {both ? strings.linksOpen : strings.providers[main].opens}
-      </p>
     </>
   ) : (
     <p class="donate__demo">{strings.demoNotice}</p>
@@ -59,10 +64,12 @@ const [main = 'paypal'] = offered;
   </p>
   {config.sections.recognition ? (
     <>
-      <p>{strings.nameInvite}</p>
+      <p>{strings.nameInvite(offered.includes('paypal'))}</p>
       <p class="donor-privacy__phrase">{strings.providers[main].namePhrase}</p>
-      {both && <p>{strings.nameWithBoth}</p>}
-      <p>{strings.namesReviewed}</p>
+      <p>
+        {both && `${strings.nameWithBoth} `}
+        {strings.namesReviewed}
+      </p>
     </>
   ) : (
     <p>{strings.namesNotShown}</p>

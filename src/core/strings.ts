@@ -5,7 +5,9 @@ export const strings = {
   skipToContent: 'Skip to content',
   fundraiserBy: 'A fundraiser by',
   support: 'Support',
-  themeToggle: 'Dark theme',
+  /** The theme button names what it will do: the label shown, and its full name. */
+  themeToDark: { label: 'Dark mode', action: 'Switch to dark mode' },
+  themeToLight: { label: 'Light mode', action: 'Switch to light mode' },
   ...figureStrings,
   asOf: (date: string) => `Figures as of ${date}`,
   includesThrough: (date: string) => `Includes donations through ${date}`,
@@ -13,13 +15,15 @@ export const strings = {
   /** Button text when the owner has not written their own. */
   donateButton: 'Make a donation',
   demoNotice: 'This is a demonstration page. Donations are turned off.',
-  linksOpen: 'Payment links open in a new tab or app.',
+  /** Said by each payment link: as a tooltip, and aloud after its label. */
+  newTab: { tooltip: 'Opens in a new tab or app', spoken: '(opens in a new tab or app)' },
   noCardData: 'This website does not receive or store your card details.',
   privacyHeading: 'Donor privacy',
   namesNotShown: 'This page does not show donor names.',
-  nameInvite:
-    'Donations are anonymous to the public by default. To share your name publicly, include the following in your payment note, where available:',
-  nameWithBoth: 'In Cash App, start the note with “Donation.”',
+  /** Not every way of paying through PayPal offers a note. */
+  nameInvite: (noteMayBeMissing: boolean) =>
+    `Donations are anonymous to the public by default. To share your name, include this in your payment note${noteMayBeMissing ? ', where available' : ''}:`,
+  nameWithBoth: 'For Cash App, start your note with “Donation”.',
   namesReviewed: 'Names are reviewed before publication.',
   /** Text that differs with the way to pay. */
   providers: {
@@ -27,7 +31,6 @@ export const strings = {
       /** Names the service, for a page that offers both. */
       buttonLabel: 'Donate with PayPal',
       namesService: /paypal/i,
-      opens: 'Opens PayPal in a new tab or app',
       /** What a donor may pay with, shown under the button. */
       options: 'PayPal, Venmo or credit/debit card, where available',
       /** Something to ask of every donor, shown under the button. */
@@ -44,10 +47,9 @@ export const strings = {
     cashapp: {
       buttonLabel: 'Donate with Cash App',
       namesService: /cash ?app/i,
-      opens: 'Opens Cash App in a new tab or app',
       options: null,
       // The word lets a donation be told apart from a personal payment.
-      paymentNote: 'When Cash App asks for a note, please include “Donation.”',
+      paymentNote: 'Please include “Donation” in your payment note.',
       // A note holds both requests, so the name request starts with the word.
       namePhrase: 'Donation. Display my name publicly as [your name]',
       paymentMethods:

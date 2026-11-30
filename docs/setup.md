@@ -158,7 +158,7 @@ Which payment methods a donor sees is decided by PayPal and depends on the accou
 2. Type it **with the `$`** into **Cash App $Cashtag or payment URL**, such as `$yourcashtag`. It becomes `https://cash.app/$yourcashtag`.
 3. Open that address in your browser and check that it shows **your** name. A wrong letter could send money to someone else. Close it without paying.
 
-Under the Cash App button, your page asks: *When Cash App asks for a note, please include “Donation.”* This helps you tell donations from personal payments. Donors can write something else, so still check each payment.
+Under the Cash App button, your page asks: *Please include “Donation” in your payment note.* This helps you tell donations from personal payments. Donors can write something else, so still check each payment.
 
 Before choosing Cash App:
 

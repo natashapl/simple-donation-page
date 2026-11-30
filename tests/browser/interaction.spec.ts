@@ -92,7 +92,13 @@ test.describe('keyboard', () => {
   }) => {
     await page.goto('/full/');
     // The photo area has a name instead of text of its own.
-    const buttons = ['Dark theme', 'Photos', 'Previous photo', 'Next photo', 'Share fundraiser'];
+    const buttons = [
+      'Switch to dark mode',
+      'Photos',
+      'Previous photo',
+      'Next photo',
+      'Share fundraiser',
+    ];
     // WebKit follows Safari's default and may skip links when pressing Tab, so
     // only the buttons are checked there.
     const webkit = browserName === 'webkit';
@@ -100,11 +106,11 @@ test.describe('keyboard', () => {
       ? buttons
       : [
           'Skip to content',
-          'Dark theme',
+          'Switch to dark mode',
           'Photos',
           'Previous photo',
           'Next photo',
-          'Make a donation',
+          'Make a donation (opens in a new tab or app)',
           'Share fundraiser',
           'more',
           'Privacy and payments',
@@ -142,12 +148,13 @@ test.describe('keyboard', () => {
   test('the theme toggle responds to Enter and Space', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/full/');
-    const toggle = page.getByRole('button', { name: 'Dark theme' });
+    const toggle = page.getByRole('button', { name: /^Switch to (dark|light) mode$/ });
     await toggle.focus();
     await page.keyboard.press('Enter');
-    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(toggle).toHaveAccessibleName('Switch to light mode');
+    await expect(toggle).toBeFocused();
     await page.keyboard.press('Space');
-    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(toggle).toHaveAccessibleName('Switch to dark mode');
   });
 
   test('controls are large enough to touch', async ({ page }) => {

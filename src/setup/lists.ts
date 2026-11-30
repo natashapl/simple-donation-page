@@ -76,7 +76,7 @@ export function listEditor(host: Host, settings: ListSettings) {
   function labelText({ label, short }: Column, number: string): (Node | string)[] {
     const full = label(number);
     if (!short) return [full];
-    const rest = element('span', { className: 'visually-hidden' }, full.slice(short.length));
+    const rest = element('span', { className: 'sr-only' }, full.slice(short.length));
     return [short, rest];
   }
 

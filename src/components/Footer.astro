@@ -1,5 +1,6 @@
 ---
 import { config } from 'virtual:site';
+import { liveStrings } from '../core/live.ts';
 import { strings } from '../core/strings.ts';
 import { donationAction, figureSettings } from '../core/view.ts';
 
@@ -27,6 +28,7 @@ const notice = [
   ...(sections.recentDonations ? [strings.privacyListed] : []),
   sections.recognition ? strings.privacyNames : strings.namesNotShown,
   ...(tracked ? [strings.privacyGoogle, strings.privacyRecords] : []),
+  ...(keepsTotals ? [liveStrings.about] : []),
   ...(stored ? [stored] : []),
   strings.privacyHost,
 ];

@@ -28,7 +28,8 @@ export const liveStrings = {
   loading: 'Loading totals…',
   unavailable: 'Totals are temporarily unavailable.',
   needsScript: 'Totals need JavaScript, which is turned off in this browser.',
-  updated: (when: string) => `Last updated ${when}.`,
+  /** Followed by the date, which carries the exact time for software. */
+  updated: 'Updated ',
   delayed: 'Recent donations may not be included yet.',
   stale: (when: string) =>
     `Showing the total as of ${when}. We couldn’t check for newer donations.`,
