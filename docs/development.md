@@ -247,7 +247,16 @@ The failure could not be reproduced on demand, so the cause rests on Firefox's n
 
 Separately, Firefox tabs have crashed during accessibility scans of the setup page. Those scans are skipped in Firefox where noted and run in the other two engines.
 
-CI is defined in `.github/workflows/ci.yml` but has not yet run.
+### Checks on GitHub
+
+`.github/workflows/ci.yml` has two jobs:
+
+| Job | Runs | When |
+|---|---|---|
+| Quick checks | Format, lint, types, unit tests and a build | Every push to `main`, and pull requests |
+| Browser and performance tests | Playwright and Lighthouse | Only when started by hand: **Actions**, **CI**, **Run workflow** |
+
+Run the second before a release, or run `npm run verify` on your computer. A passing quick check says nothing about the browser or performance tests.
 
 ## Windows notes
 
