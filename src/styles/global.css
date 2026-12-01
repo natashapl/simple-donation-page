@@ -342,7 +342,7 @@ main:focus {
   /* No outline, but one still appears in forced colors. */
   border-color: transparent;
   border-radius: 50%;
-  background: rgb(0 0 0 / 65%);
+  background: rgb(0 0 0 / 50%);
   color: #fff;
 }
 
@@ -383,7 +383,7 @@ main:focus {
   margin-inline: auto;
   padding: 2px 4px;
   border-radius: 14px;
-  background: rgb(0 0 0 / 65%);
+  background: rgb(0 0 0 / 50%);
 }
 
 /* Each is large enough to press, around a small circle: filled for the photo shown. */
