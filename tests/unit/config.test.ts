@@ -157,6 +157,26 @@ describe('validation errors', () => {
     expect(problems(exampleConfig({ tracking: { totalsUrl } }))).toHaveLength(1);
   });
 
+  it('has no analytics unless a Tag Manager container is named', () => {
+    expect(parseConfig(exampleConfig()).config.analytics).toBeUndefined();
+    const analytics = { googleTagManagerId: ' GTM-EXAMPLE1 ' };
+    expect(parseConfig(exampleConfig({ analytics })).config.analytics).toEqual({
+      googleTagManagerId: 'GTM-EXAMPLE1',
+    });
+  });
+
+  it.each([
+    'G-EXAMPLE123',
+    'gtm-example1',
+    'GTM-',
+    "GTM-EXAMPLE1');alert(1)//",
+    'https://www.googletagmanager.com/gtm.js?id=GTM-EXAMPLE1',
+  ])('refuses the container ID %s', (googleTagManagerId) => {
+    expect(problems(exampleConfig({ analytics: { googleTagManagerId } }))).toEqual([
+      expect.stringMatching(/^analytics\.googleTagManagerId: Must be your Google Tag Manager/),
+    ]);
+  });
+
   it('rejects unknown color tokens and malformed colors', () => {
     const appearance = (light: Record<string, string>) =>
       problems(exampleConfig({ appearance: { colorOverrides: { light } } }));

@@ -1,6 +1,13 @@
 ---
 import { Font, fontData, getImage } from 'astro:assets';
-import { config, socialImage, themeCss, themeScript, totalsScript } from 'virtual:site';
+import {
+  analyticsTag,
+  config,
+  socialImage,
+  themeCss,
+  themeScript,
+  totalsScript,
+} from 'virtual:site';
 import '../styles/global.css';
 
 const { site, page, recipient, appearance, seo } = config;
@@ -32,6 +39,14 @@ const preloads = (['--font-heading', '--font-body'] as const).flatMap(
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Stops browsers looking up linked sites, payment sites included, before a visit. -->
     <meta http-equiv="x-dns-prefetch-control" content="off" />
+    {/* As high as Google asks. Not in the development server, so previews there
+        are not counted as visits. */}
+    {analyticsTag && import.meta.env.PROD && (
+      <>
+        <script is:inline async src={analyticsTag.src} />
+        <script is:inline set:html={analyticsTag.script} />
+      </>
+    )}
     <title>{title}</title>
     <meta name="description" content={description} />
     {seo.noindex && <meta name="robots" content="noindex" />}

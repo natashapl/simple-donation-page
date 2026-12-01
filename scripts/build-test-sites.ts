@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import {
+  ANALYTICS_SITE,
   DEFAULT_PAYMENT,
   FIXTURES,
   NO_URL_SITE,
@@ -20,7 +21,12 @@ const only = process.argv.slice(2);
 if (only.length === 0) rmSync(workspace, { recursive: true, force: true });
 
 // The extra sites are built for the top of their own origins, with no address set.
-const sites = { ...FIXTURES, 'no-url': NO_URL_SITE, tracked: TRACKED_SITE };
+const sites = {
+  ...FIXTURES,
+  analytics: ANALYTICS_SITE,
+  'no-url': NO_URL_SITE,
+  tracked: TRACKED_SITE,
+};
 const OWN_ORIGIN = ['no-url', 'tracked'];
 
 for (const [name, fixture] of Object.entries(sites)) {

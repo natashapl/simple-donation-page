@@ -329,6 +329,18 @@ export const configSchema = z
       })
       .prefault({}),
     tracking: z.object({ totalsUrl: string().optional() }).optional(),
+    // Left out, the page has no analytics and may load nothing from Google for it.
+    analytics: z
+      .object({
+        googleTagManagerId: string()
+          .trim()
+          .regex(
+            /^GTM-[A-Z0-9]{4,12}$/,
+            'Must be your Google Tag Manager container ID, which starts with GTM-.',
+          )
+          .optional(),
+      })
+      .optional(),
   })
   .superRefine((config, ctx) => {
     const amount = (value: string, path: (string | number)[], positive: boolean) => {

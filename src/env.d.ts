@@ -13,4 +13,5 @@ declare module 'virtual:site' {
   export const themeCss: string;
   export const themeScript: string;
   export const totalsScript: string | null;
+  export const analyticsTag: import('./integrations/analytics.ts').GoogleTag | null;
 }

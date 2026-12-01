@@ -197,7 +197,7 @@ Put it in `src/client/`, and import it with a `<script>` **inside** the componen
 
 ### Allow an external resource
 
-The content security policy in `astro.config.ts` starts from `default-src 'none'`. A new font, image host, frame or request is blocked until a directive allows it. The project's rules are no third-party scripts and nothing from a payment company before the donor opens the link, so treat this as a scope change.
+The content security policy in `astro.config.ts` starts from `default-src 'none'`. A new font, image host, frame or request is blocked until a directive allows it. The project's rules are no third-party scripts and nothing from a payment company before the donor opens the link, so treat this as a scope change. The one approved exception is Google Tag Manager, when `analytics.googleTagManagerId` is set (`integrations/analytics.ts`). It keeps `'unsafe-inline'` and `'unsafe-eval'` out of the policy, so custom HTML tags and custom JavaScript variables in a container do not run. Tests answer Google's addresses themselves.
 
 ### Add a setup server action
 
@@ -251,6 +251,30 @@ On Windows, `localhost` makes the dev server listen on `::1` only. Firefox tries
 The failure could not be reproduced on demand, so the cause rests on Firefox's network log (each connection refused on `127.0.0.1`, then retried) and on where failures did and did not occur.
 
 Separately, Firefox tabs have crashed during accessibility scans of the setup page. Those scans are skipped in Firefox where noted and run in the other two engines.
+
+### Lighthouse results
+
+Measured November 30, 2026 with Lighthouse 13.6.0 and Chrome 158 on Windows 11, Node 26.13.1. Each figure is the median of three runs. Local builds are the fictional sample with both payment buttons, analytics off and, when tracked, totals mocked on the same computer. The live demo is the published basic page, which was one style change behind the audited local code.
+
+| Page | Device | Performance, runs | FCP | LCP | TBT | CLS | Page weight |
+|---|---|---|---:|---:|---:|---:|---:|
+| Basic, local | Mobile | 99, 99, 99 | 0.60 s | 1.58 s | 123 ms | 0 | 108 KB |
+| Basic, local | Desktop | 100, 100, 100 | 0.21 s | 0.35 s | 0 ms | 0 | 108 KB |
+| Tracked, local | Mobile | 99, 99, 99 | 0.64 s | 1.58 s | 101 ms | 0 | 111 KB |
+| Tracked, local | Desktop | 100, 100, 100 | 0.21 s | 0.36 s | 0 ms | 0 | 111 KB |
+| Live demo | Mobile | 93, 96, 83 | 0.90 s | 1.53 s | 310 ms | 0 | 106 KB |
+| Live demo | Desktop | 100, 100, 100 | 0.25 s | 0.32 s | 0 ms | 0 | 106 KB |
+
+Accessibility, best practices and SEO were 100 in every run. Compressed JavaScript was 1.2 KB on the basic page and 3.8 KB on the tracked one. The sample's illustrations are far smaller than typical photographs.
+
+The local rows are a repeat with the computer otherwise idle. In the `npm run verify` run just before it, which audits straight after the browser tests, performance was:
+
+| Page | Mobile runs | Desktop runs |
+|---|---|---|
+| Basic | 99, 99, 73 | 100, 87, 100 |
+| Tracked | 99, 99, 99 | 87, 100, 97 |
+
+Every score below 99 in that set came with high total blocking time. The audits warn about performance without failing, so read the scores and not only the exit code. Not measured: Google Analytics, GTmetrix, field Core Web Vitals or the real tracking service.
 
 ### Checks on GitHub
 

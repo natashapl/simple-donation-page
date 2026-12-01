@@ -62,18 +62,22 @@ export const strings = {
   },
   privacySummary: 'Privacy and payments',
   privacyNoTracking: 'This website uses no analytics, advertising or tracking cookies.',
+  privacyAnalytics:
+    'This website uses Google Analytics, loaded through Google Tag Manager, to count visits and see how the page is used. Google sets cookies in your browser and receives your IP address, browser details and what you do on this page, such as the links you open. Google’s privacy policy applies.',
   privacyListed: 'The organizer may list donation amounts and dates on this page.',
   privacyNames: 'A name appears only if the donor asked for it and the organizer approved it.',
   privacyTheme:
-    'If you choose a light or dark theme, your browser remembers that choice on this device. The page stores nothing else there.',
+    'If you choose a light or dark theme, your browser remembers that choice on this device.',
   privacyRecords:
     'The organizer keeps a private spreadsheet of donations, including donor names, to calculate the totals.',
   privacyGoogle:
     'When this page opens, your browser asks Google for the current totals, without cookies. Google receives your IP address and browser details, and its privacy policy applies.',
   privacyTotals:
-    'Your browser keeps on this device the last totals this page showed, so they can be shown while newer ones load, or if they cannot be loaded. The page stores nothing else there.',
+    'Your browser keeps on this device the last totals this page showed, so they can be shown while newer ones load, or if they cannot be loaded.',
   privacyTotalsAndTheme:
-    'Your browser keeps on this device the last totals this page showed, so they can be shown while newer ones load, or if they cannot be loaded, and your light or dark theme if you choose one. The page stores nothing else there.',
+    'Your browser keeps on this device the last totals this page showed, so they can be shown while newer ones load, or if they cannot be loaded, and your light or dark theme if you choose one.',
+  // Follows one of the three above, unless analytics stores things too.
+  privacyNothingElse: 'The page stores nothing else there.',
   privacyHost:
     'The company hosting this website may keep standard server logs, such as IP addresses and browser details.',
   shareFundraiser: 'Share fundraiser',

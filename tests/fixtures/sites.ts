@@ -327,6 +327,20 @@ export const TRACKED_SITE: Fixture = {
   images: { 'photos/hero.jpg': [1600, 940] },
 };
 
+/** A made-up Tag Manager container. Tests answer Google's addresses themselves. */
+export const CONTAINER_ID = 'GTM-EXAMPLE1';
+
+/** A site with analytics. Kept apart from FIXTURES: only its own tests open it. */
+export const ANALYTICS_SITE: Fixture = {
+  config: {
+    page: { type: 'general', title: 'A page with analytics' },
+    recipient: { name: 'Kit Moreau' },
+    analytics: { googleTagManagerId: CONTAINER_ID },
+  },
+  files: { 'content/story.md': 'Thank you for visiting.' },
+  images: {},
+};
+
 export const NO_URL_SITE: Fixture = {
   config: {
     page: { type: 'general', title: 'No address yet' },

@@ -12,6 +12,7 @@ import { themeCss, themeInitScript } from '../core/appearance/theme.ts';
 import { ConfigError, parseConfigText, type ConfigIssue } from '../core/config/load.ts';
 import type { SiteConfig } from '../core/config/schema.ts';
 import { cleanName } from '../core/text.ts';
+import { googleTag, type GoogleTag } from './analytics.ts';
 import { earlyRequestScript } from './tracked.ts';
 
 export interface SiteSource {
@@ -23,6 +24,8 @@ export interface SiteSource {
   themeScript: string;
   /** Asks for the totals from the head of a tracked page; null on a basic one. */
   totalsScript: string | null;
+  /** Google's tag; null unless the settings name a container. */
+  analyticsTag: GoogleTag | null;
 }
 
 const updateFrontmatter = z.object({
@@ -58,6 +61,7 @@ export function loadSite(root: string, siteDir: string): SiteSource {
   const { config, warnings } = parseConfigText(readFileSync(configPath, 'utf8'));
   const missing = missingFiles(dir, config);
   if (missing.length > 0) throw new ConfigError(missing);
+  const containerId = config.analytics?.googleTagManagerId;
   return {
     dir,
     configPath,
@@ -69,6 +73,7 @@ export function loadSite(root: string, siteDir: string): SiteSource {
       config.mode === 'tracked' && config.tracking?.totalsUrl
         ? earlyRequestScript(config.tracking.totalsUrl)
         : null,
+    analyticsTag: containerId === undefined ? null : googleTag(containerId),
   };
 }
 
@@ -137,6 +142,7 @@ export function siteModule(source: SiteSource): { code: string; files: string[] 
     `export const themeCss = ${JSON.stringify(source.themeCss)};`,
     `export const themeScript = ${JSON.stringify(source.themeScript)};`,
     `export const totalsScript = ${JSON.stringify(source.totalsScript)};`,
+    `export const analyticsTag = ${JSON.stringify(source.analyticsTag)};`,
   ].join('\n');
   return { code, files };
 }

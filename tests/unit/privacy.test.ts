@@ -60,6 +60,18 @@ describe('private payment details', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('holds no real analytics identifier', () => {
+    // Tag Manager containers and Analytics measurement IDs.
+    const identifiers = /\b(?:GTM-([A-Z0-9]{5,12})|G-([A-Z0-9]{8,12}))\b/g;
+    const offenders = files.filter((file) =>
+      [...read(file).matchAll(identifiers)].some(
+        // A run of "X" is the example shown to owners.
+        (match) => !/^(FICTIONAL|EXAMPLE|X+$)/.test(match[1] ?? match[2] ?? ''),
+      ),
+    );
+    expect(offenders).toEqual([]);
+  });
+
   it('keeps the sample site in demo mode with no donation URL', () => {
     const config = JSON.parse(read('site/site.config.json')) as {
       payment?: {
@@ -75,6 +87,7 @@ describe('private payment details', () => {
     // The demonstration takes nothing and reads nobody's records.
     expect((config as { mode?: string }).mode ?? 'basic').toBe('basic');
     expect((config as { tracking?: unknown }).tracking).toBeUndefined();
+    expect((config as { analytics?: unknown }).analytics).toBeUndefined();
   });
 
   // Only possible where the private reference files exist.

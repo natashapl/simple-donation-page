@@ -46,6 +46,8 @@ Not published:
 - original photo files, and photos your settings do not use
 - location data and other hidden details in photos (the build makes new copies without them)
 
+With analytics on, the page also holds your Google Tag Manager container ID, and Google receives information about each visit. See [analytics](setup.md#analytics).
+
 With automatic tracking on, the page also holds your totals address, and visitors' browsers ask it for the totals. The [tracking guide](tracked-setup.md#privacy-and-permissions) says what it gives out.
 
 Check what is **visible** in your photos, such as house numbers, school logos or children's faces. Removing hidden data does not change the picture.
@@ -72,7 +74,7 @@ If you forget, nothing breaks, but you see the sample page. A sample build is a 
 
 Basic and tracked pages are both ordinary files: HTML, pictures and fonts. Any web host that serves files over HTTPS can publish them. Nothing has to run on the host.
 
-> The two guides below have not yet been tried with this project on a live host.
+> The GitHub Pages steps below have been used to publish live pages. The DreamHost steps have not yet been tried.
 > For GitHub Pages, `npm run deploy` does the building and uploading.
 
 ### Build your page

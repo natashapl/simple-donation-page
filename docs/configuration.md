@@ -203,6 +203,12 @@ If you change `accent`, then `accentText`, `focus` and `progressFill` follow it 
 
 In tracked mode, `manual` and `donations` are kept but not shown. `page.type`, `goal`, `site.currency` and `sections` still apply: the Sheet chooses what is sent, and the page may show less of it. The Sheet's currency must match `site.currency`, or the page shows no totals. Everything about imports and donor names is set in the Sheet: see the [tracking guide](tracked-setup.md).
 
+### Analytics
+
+| Setting | Default | Meaning and limits | Setup page |
+|---|---|---|---|
+| `analytics.googleTagManagerId` | none | A Google Tag Manager container ID, `GTM-…`. When set, the page loads the container from the top of its head, the security policy allows Google Tag Manager and Google Analytics, and the privacy notice says so. Left out, nothing from Google is loaded or allowed for analytics | Yes |
+
 ## Story and updates
 
 The story is `content/story.md`, written in [Markdown](https://commonmark.org/help/).

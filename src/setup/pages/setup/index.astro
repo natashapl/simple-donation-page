@@ -32,6 +32,7 @@ const SECTIONS = [
   ['section-sections', 'Display options'],
   ['section-appearance', 'Appearance'],
   ['section-tracking', 'Automatic donation tracking'],
+  ['section-analytics', 'Analytics'],
   ['section-save', 'Save'],
 ] as const;
 const FORMATS = [
@@ -672,6 +673,18 @@ const FORMATS = [
           ></textarea>
         </div>
       </div>
+    </fieldset>
+
+    <fieldset id="section-analytics" tabindex="-1">
+      <legend>Analytics</legend>
+      <p>Optionally count visits with Google Analytics, through Google Tag Manager.</p>
+      <Help topic="analytics" label="Help with analytics" />
+      <Field
+        path="analytics.googleTagManagerId"
+        label="Google Tag Manager container ID"
+        help="Leave blank for no analytics. Visitors from some places, such as the EU and UK, must agree before analytics cookies are set, and this website does not ask them."
+        placeholder="GTM-XXXXXXX"
+      />
     </fieldset>
   </form>
 

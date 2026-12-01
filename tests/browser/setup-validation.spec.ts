@@ -35,6 +35,21 @@ async function fillRequired(page: Page) {
   await field(page, 'payment.paypal.donationUrl').fill(LIVE_URL);
 }
 
+test('accepts a Tag Manager container ID and refuses other identifiers', async ({ page }) => {
+  await open(page);
+  await fillRequired(page);
+  const container = page.getByLabel('Google Tag Manager container ID');
+  await container.fill('G-EXAMPLE123');
+  await check(page);
+  await expect(listed(page)).toHaveCount(1);
+  await expect(container).toHaveAccessibleDescription(
+    /Leave blank for no analytics.*starts with GTM-/,
+  );
+  await container.fill('GTM-EXAMPLE1');
+  await check(page);
+  await expect(status(page)).toHaveText('Your settings are valid.');
+});
+
 test('reports nothing while the form is being filled in', async ({ page }) => {
   await open(page);
   await field(page, 'recipient.name').fill('A');
@@ -201,6 +216,7 @@ test('the contents list leads to each section, and Tab continues there', async (
     'Display options',
     'Appearance',
     'Automatic donation tracking',
+    'Analytics',
     'Save',
   ]);
   for (const [link, target] of [

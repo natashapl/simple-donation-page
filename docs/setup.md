@@ -197,6 +197,19 @@ Optional. Your donation emails are recorded in your own Google Sheet, and your p
 
 While tracking is on, **Donations so far** is replaced by a note: manage your donations in Google Sheets. Your records stay in your configuration file, and turning tracking off shows them again. Which emails count, and whether names or the donation count are sent to your page, are chosen in the Sheet.
 
+## Analytics
+
+Optional. To count visits with Google Analytics, enter your **Google Tag Manager container ID**, which starts with `GTM-`. Leave it blank for no analytics.
+
+Google shows the ID in its installation instructions, in Google Analytics or [Google Tag Manager](https://tagmanager.google.com/): it follows `gtm.js?id=` in the code. An ID that starts with `G-` does not go here.
+
+Save, build and publish your website. You do not need to paste any code: the website adds Google's snippet near the top of the page, and its privacy notice says that Google Analytics is used and sets cookies. Then visit your page and look for the visit in your Analytics **Realtime** report. If it does not appear, check in Tag Manager that your container has your Analytics tag and that your changes are published.
+
+- Only Google Tag Manager and Google Analytics are allowed to load. Other tags in your container, such as custom HTML or another company's tracking pixel, are blocked.
+- This website does not ask visitors to accept cookies. Some places, such as the EU and UK, require that before analytics cookies are set. If your visitors include people there, check what applies to you before turning this on.
+- `npm run dev` does not load analytics. `npm run preview` and your published website do, so visits there are counted.
+- In your reports, a press of a donation button appears as an outbound link click when **Enhanced measurement** is on in your Analytics data stream. It does not show that a donation was made.
+
 ## Preview and publish
 
 Saving does not automatically update your published website.
@@ -222,3 +235,19 @@ On macOS or Linux, put `SITE_DIR=private/site` in front of each command.
 - Git does not back this folder up. Keep your own copy.
 
 `docs/publishing.md` explains what becomes public when you publish.
+
+## Troubleshooting
+
+| What you see | What to do |
+|---|---|
+| The sample page, not yours | Set `SITE_DIR` in this terminal window: see [Keeping personal files private](#keeping-personal-files-private) |
+| `The site configuration is not valid` | Read the lines below it. Each names a setting and what to change |
+| `payment.paypal.donationUrl: Required` | Add your PayPal link, choose Cash App only, or set the PayPal environment to Demo |
+| `payment.cashapp.url: Required` | Add your $Cashtag, or choose PayPal only |
+| `no file found at …` | A photo or favicon named in your settings is missing. Remove it in the setup page or put the file back |
+| `tracking.totalsUrl: Required` | Add your Google Sheet's web app address, or turn tracking off ([tracking guide](tracked-setup.md)) |
+| The setup page says the tool was restarted | Copy any unsaved story text, then reload the page |
+| Changes do not appear on your website | Run `npm run build` again and upload `dist/` again, or run `npm run deploy` again for GitHub Pages |
+| Commands fail right after installing | Check `node --version`, then run `npm ci` again |
+
+For problems with automatic tracking, see the [tracking guide](tracked-setup.md#troubleshooting).

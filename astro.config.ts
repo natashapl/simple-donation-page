@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { satteri } from '@astrojs/markdown-satteri';
 import { defineConfig } from 'astro/config';
+import { TAG_MANAGER_SOURCES } from './src/integrations/analytics.ts';
 import { fontFamilies } from './src/integrations/fonts.ts';
 import { safeMarkdown } from './src/integrations/markdown.ts';
 import { staticHostingIntegration } from './src/integrations/hosting.ts';
@@ -18,6 +19,9 @@ const totals = source.config.mode === 'tracked' ? source.config.tracking?.totals
 const { url: address } = source.config.site;
 const url = address === undefined ? null : new URL(address);
 
+// The policy allows Google's analytics addresses only when the settings turn it on.
+const analytics = source.analyticsTag === null ? null : TAG_MANAGER_SOURCES;
+
 const sha256 = (content: string): `sha256-${string}` =>
   `sha256-${createHash('sha256').update(content).digest('base64')}`;
 
@@ -32,15 +36,20 @@ export default defineConfig({
     csp: {
       directives: [
         "default-src 'none'",
-        "img-src 'self' data:",
+        `img-src ${["'self'", 'data:', ...(analytics?.image ?? [])].join(' ')}`,
         "font-src 'self'",
-        `connect-src ${["'self'", ...(totals ? totalsSources(totals) : [])].join(' ')}`,
+        `connect-src ${[
+          "'self'",
+          ...(totals ? totalsSources(totals) : []),
+          ...(analytics?.connect ?? []),
+        ].join(' ')}`,
         "base-uri 'none'",
         "form-action 'none'",
       ],
       scriptDirective: {
-        hashes: [source.themeScript, source.totalsScript].flatMap((script) =>
-          script === null ? [] : [sha256(script)],
+        ...(analytics ? { resources: ["'self'", ...analytics.script] } : {}),
+        hashes: [source.themeScript, source.totalsScript, source.analyticsTag?.script].flatMap(
+          (script) => (script ? [sha256(script)] : []),
         ),
       },
       styleDirective: { hashes: [sha256(source.themeCss)] },

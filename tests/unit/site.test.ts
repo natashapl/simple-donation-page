@@ -40,6 +40,17 @@ describe('loadSite', () => {
     expect(load).toThrow(/photos\[0\]\.src[\s\S]*seo\.favicon/);
   });
 
+  it('loads Google Tag Manager only for a named container', () => {
+    expect(site('no-analytics', exampleConfig())().analyticsTag).toBeNull();
+    const analytics = { googleTagManagerId: 'GTM-EXAMPLE1' };
+    const source = site('analytics', exampleConfig({ analytics }))();
+    expect(source.analyticsTag?.src).toBe(
+      'https://www.googletagmanager.com/gtm.js?id=GTM-EXAMPLE1',
+    );
+    expect(source.analyticsTag?.script).toContain("gtag('js', new Date());");
+    expect(siteModule(source).code).toContain('export const analyticsTag = {"src":');
+  });
+
   it('builds a tracked page once it has a totals address', () => {
     expect(site('no-address', exampleConfig({ mode: 'tracked' }))).toThrow(/tracking\.totalsUrl/);
     const tracking = { totalsUrl: TOTALS };
