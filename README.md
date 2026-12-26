@@ -4,29 +4,42 @@ Simple Donation Page is a lightweight, customizable, open-source donation websit
 
 Create a fundraising page or accept ongoing support through your own PayPal or Cash App account. Customize it with a setup tool that runs in your browser on your own computer, then publish it on a static host.
 
-**[Try the live demo](https://natashapl.github.io/simple-donation-page/).** It shows a fictional fundraiser and does not accept donations.
+**[Try the live demo](https://natashapl.github.io/simple-donation-page/)** · **[Support this project](#support-this-project)**
 
-![The sample fundraiser page with a title, a photo with arrow and dot controls, the start of the story, and a panel showing $1,475 raised of a $6,000 goal above a notice that donations are turned off](docs/images/page.webp)
+The demo shows a fictional fundraiser and does not accept donations.
 
-**On this page:** [Features](#features) · [Engineering highlights](#engineering-highlights) · [Lighthouse results](#lighthouse-results) · [Donation tracking](#donation-tracking) · [**Getting started**](#getting-started) · [Documentation](#documentation) · [Project status](#project-status)
+![The sample fundraiser page with a title, a photo with arrow and dot controls, the start of the story, and a panel showing 1,475 dollars raised of a 6,000 dollar goal above a notice that donations are turned off](docs/images/page.png)
+
+**Already set up?** Go to [Updating your donation page](#updating-your-donation-page).
+
+**On this page:** [Features](#features) · [Engineering highlights](#engineering-highlights) · [Lighthouse results](#lighthouse-results) · [Donation tracking](#donation-tracking) · [**Getting started**](#getting-started) · [**Updating your donation page**](#updating-your-donation-page) · [Documentation](#documentation) · [Project status](#project-status) · [Support this project](#support-this-project)
 
 ## Features
 
 - **Two page types:** a fundraiser with a goal and progress bar, or a general support page.
 - **Direct payments:** PayPal, Cash App or both, through links to your own accounts.
 - **Local setup tool:** change text, photos, appearance and donations without editing most settings by hand.
-- **Content:** a story with Markdown formatting buttons, a photo carousel, dated updates, recent donations, contact and social links, and sharing.
+- **Content:** a story and dated campaign updates you write in the setup tool, with Markdown formatting buttons, a photo carousel, recent donations, contact and social links, and sharing.
 - **Appearance:** four color palettes, four font pairings, custom colors, title sizes, and light and dark themes.
 - **Donation records:** enter donations and an opening balance, and the page calculates the totals.
 - **Optional automatic tracking:** import PayPal, Cash App and GoFundMe email notifications from Gmail into your own Google Sheet.
 - **Donor privacy:** donations appear as anonymous unless a donor asks to be named and you approve it.
 - **Static hosting:** plain files, with no application server or database to run.
 
-<p>
-  <img src="docs/images/setup-details.webp" width="32%" alt="Setup tool, Website details: fields for the recipient name, page title, page type, website URL, currency and locale">
-  <img src="docs/images/setup-photos.webp" width="32%" alt="Setup tool, Photos: two photos, each with a description and buttons to reorder or remove it">
-  <img src="docs/images/setup-appearance.webp" width="32%" alt="Setup tool, Appearance: a choice of four color palettes and four font pairings">
-</p>
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="docs/images/setup-details.png" width="100%" alt="Setup tool, Website details: fields for the recipient name, page title, page type, website URL, currency and locale"></td>
+    <td width="33%" valign="top"><img src="docs/images/setup-photos.png" width="100%" alt="Setup tool, Photos: two photos, each with a description and buttons to reorder or remove it"></td>
+    <td width="33%" valign="top"><img src="docs/images/setup-appearance.png" width="100%" alt="Setup tool, Appearance: a choice of four color palettes and four font pairings"></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="docs/images/setup-contents.png" width="100%" alt="Setup tool, top of the page: a notice naming the folder being edited and a numbered list of the 13 sections"></td>
+    <td width="50%" valign="top"><img src="docs/images/setup-updates.png" width="100%" alt="Setup tool, Campaign updates: a list of updates with Edit and Delete buttons, and an editor with title, date and text fields"></td>
+  </tr>
+</table>
 
 ## Engineering highlights
 
@@ -127,7 +140,7 @@ npm ci          # downloads what the project needs
 npm run dev     # shows the sample, normally at http://localhost:4321
 ```
 
-`npm run dev`, `npm run setup` and `npm run preview` keep running. Press Ctrl+C to stop one before typing another command in the same window.
+`npm run dev`, `npm run edit`, `npm run setup` and `npm run preview` keep running. Press Ctrl+C to stop one before typing another command in the same window.
 
 ### 2. Create your private folder
 
@@ -144,51 +157,55 @@ Or on macOS or Linux:
 mkdir -p private && [ -d private/site ] || cp -R site private/site
 ```
 
-Then select it. **Do this in every new terminal window.**
-
-```powershell
-$env:SITE_DIR = 'private/site'      # PowerShell
-```
-
-```bash
-export SITE_DIR=private/site        # macOS, Linux or Git Bash
-```
+That is all: with `private/site` in place, every command uses it automatically and prints which folder it chose. (To use the sample again on purpose, set `SITE_DIR=site`.)
 
 ### 3. Make it yours
 
 ```bash
-npm run setup
+npm run edit
 ```
 
-Open the address shown, normally <http://localhost:4330/setup>, and check that you are editing `private/site`. Replace or remove all fictional text, photos, donations and links. The sample takes no donations: under **Payment methods**, add your PayPal link and set its environment to **Live**, or choose Cash App. Add your website URL if you have one, choose **Save** and stop the tool. See the [setup guide](docs/setup.md).
+Your browser opens your page and the setup tool in two tabs. Check that it says **Editing your own page: private/site**. Replace or remove all fictional text, photos, donations and links. The sample takes no donations: under **Payment methods**, add your PayPal link and set its environment to **Live**, or choose Cash App. Add your website URL if you have one, choose **Save** and stop the tool with Ctrl+C. See the [setup guide](docs/setup.md).
 
 ### 4. Preview and publish
 
-Saving changes only the files on your computer. Preview them:
-
-```bash
-npm run dev
-```
-
-When your website URL is set, build the site:
+Saving changes only the files on your computer. Use **Open your page preview** in the setup tool to check them. When your website URL is set, build the site:
 
 ```bash
 npm run build       # creates the dist folder
-npm run preview     # check that dist shows your page
+npm run preview     # shows the build, after checking it is of your folder
 ```
 
 Upload the contents of `dist/` to your web host, and repeat after each change. For GitHub Pages, `npm run deploy` builds and publishes in one step. It needs your copy of the project in a GitHub repository you can push to: follow the [GitHub Pages steps](docs/publishing.md#github-pages) the first time.
 
-**Stuck?** If you see the sample instead of your page, set `SITE_DIR` again. If the configuration is not valid, read the lines below the message. For other problems, see [troubleshooting](docs/setup.md#troubleshooting).
+**Stuck?** If you see the sample instead of your page, check that `private/site/site.config.json` exists, and that `SITE_DIR` is not set to `site`. If the configuration is not valid, read the lines below the message. For other problems, see [troubleshooting](docs/setup.md#troubleshooting).
+
+## Updating your donation page
+
+Already set up and published? You only need two commands.
+
+```bash
+npm run edit      # edit and preview: opens your page and the setup tool in two tabs
+npm run deploy    # publish your changes to GitHub Pages
+```
+
+1. Run `npm run edit`. Your browser opens your page and the setup tool in two tabs.
+2. Add a **campaign update**, change your story, photos or settings, then choose **Save**.
+3. Choose **Open your page preview** at the bottom of the setup page to see your saved changes.
+4. Open a second terminal in the project folder and run `npm run deploy`. Leave the first one running to keep editing. On another host, run `npm run build` and upload the `dist` folder instead.
+5. When you have finished, press Ctrl+C in the first terminal to stop the tool.
+
+Saving never publishes: only step 4 changes your public website. See the [setup guide](docs/setup.md#updating-your-donation-page).
 
 ## Commands
 
 | Command | Does |
 |---|---|
-| `npm run setup` | Opens the local setup tool |
-| `npm run dev` | Previews your page while you edit |
+| `npm run edit` | Opens the setup tool with a live preview of your page beside it |
+| `npm run setup` | Opens only the local setup tool |
+| `npm run dev` | Starts only the live preview |
 | `npm run build` | Creates the finished page in `dist/` |
-| `npm run preview` | Shows what is in `dist/` |
+| `npm run preview` | Shows the last build in `dist/`, if it is of your folder |
 | `npm run deploy` | Builds your page and publishes it to GitHub Pages ([guide](docs/publishing.md#github-pages)) |
 | `npm test` | Runs the unit tests |
 | `npm run verify` | Runs every check ([developer guide](docs/development.md#testing)) |

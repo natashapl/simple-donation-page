@@ -10,6 +10,8 @@ export interface SetupContext {
   siteDir: string;
   /** Created when the tool starts and placed in its page. */
   key: string;
+  /** Where the page preview runs, when `npm run edit` started one beside the tool. */
+  previewUrl?: string;
 }
 
 const API = '/setup/api/';
@@ -40,12 +42,16 @@ async function readBody(request: IncomingMessage, limit: number): Promise<Buffer
   return Buffer.concat(chunks);
 }
 
-function describeFolder({ root, siteDir }: SetupContext) {
+function describeFolder({ root, siteDir, previewUrl }: SetupContext) {
   const relative = path.relative(root, siteDir);
   const inside = relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
+  const shown = relative.replaceAll('\\', '/');
   return {
-    folder: inside ? relative.replaceAll('\\', '/') : siteDir,
+    folder: inside ? shown : siteDir,
     isProjectSiteFolder: relative === 'site',
+    /** Which site this is: the fictional sample, the owner's page or another folder. */
+    siteKind: shown === 'site' ? 'sample' : shown === 'private/site' ? 'personal' : 'custom',
+    previewUrl: previewUrl ?? null,
   };
 }
 

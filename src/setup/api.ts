@@ -1,20 +1,25 @@
 /** Requests to the setup tool's own server, on this computer. */
-import type { Photo, TextFile } from './server/files.ts';
+import type { Photo, TextFile, UpdateEntry } from './server/files.ts';
 import type { ConfigIssue } from '../core/config/load.ts';
 
-export type { Photo };
+export type { Photo, UpdateEntry };
 
 export interface SiteState {
   folder: string;
   isProjectSiteFolder: boolean;
+  siteKind: 'sample' | 'personal' | 'custom';
+  previewUrl: string | null;
   config: TextFile | null;
   story: TextFile | null;
   photos: Photo[];
+  updates: UpdateEntry[];
 }
 
 export interface Saved {
   saved: string[];
   backedUp: boolean;
+  updates: UpdateEntry[];
+  updatesSaved: { created: number; edited: number; deleted: number };
   configVersion: string | null;
   storyVersion: string | null;
 }

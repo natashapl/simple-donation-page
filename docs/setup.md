@@ -1,24 +1,42 @@
 # Setup guide
 
+## Updating your donation page
+
+Already set up and published? Routine changes need two commands.
+
+1. In a terminal in the project folder, run `npm run edit`. Your browser opens two tabs: your page, and the setup tool, which is the tab you land on.
+2. Change what you like: write a [campaign update](#campaign-updates), edit your story, swap photos or adjust settings. Choose **Save**.
+3. Switch to the tab with your page to check the result. It shows your saved changes. (If you closed it, choose **Open your page preview** near the bottom of the setup page.)
+4. To publish, open a second terminal in the project folder and run `npm run deploy` for GitHub Pages. For another host, run `npm run build` and upload the files in `dist` ([publishing guide](publishing.md)). Leave the first terminal running, so you can keep editing; it is safe to deploy while `npm run edit` is running.
+5. When you have finished, press Ctrl+C in the first terminal to stop both.
+
+Saving never publishes. Only step 4 changes your public website.
+
+The top of the setup page says which folder you are editing, such as **Editing your own page: private/site**. If it says **the fictional sample**, you are not editing your own page: see [Keeping personal files private](#keeping-personal-files-private).
+
+The rest of this guide is the first-time setup and a reference for each part of the form.
+
 ## Before you start
 
 **Using your own details?** The project's `site` folder holds fictional sample content. If your copy of the code is, or might become, public, work in the `private/site` folder instead: see [Keeping personal files private](#keeping-personal-files-private) first.
 
-Run `npm run setup` and open the address it shows (normally <http://localhost:4330/setup>).
+Run `npm run edit` to use the setup tool with a preview of your page beside it. It opens your page and the setup tool in two browser tabs. If you only want the setup tool, run `npm run setup` and open the address it shows (normally <http://localhost:4330/setup>).
 
 The page loads your current configuration, story and photos. Change what you like, then choose **Save** at the bottom. The files on your computer change only when you save. The one exception is a photo you add, which is copied into your folder straight away.
 
 - The tool runs only on your computer and sends nothing anywhere else.
 - Before replacing a file, it puts a copy in the `.backups` folder inside your site folder. The newest ten copies of each file are kept.
 - If a file was changed somewhere else after you opened the page, it asks before replacing it.
-- Settings the page does not show are kept exactly. These are the dated updates, the donation button's label, the share button, the footer credit and search settings (see `docs/configuration.md`).
+- Settings the page does not show are kept exactly. These are the donation button's label, the share button, the footer credit and search settings (see `docs/configuration.md`).
 - It never asks for passwords or other secrets, and will not save a file that appears to contain one.
 
-When you have finished, stop the tool by pressing Ctrl+C in the terminal.
+When you have finished, stop the tool by pressing Ctrl+C in the terminal. (`npm run edit` stops its preview too.)
 
 ## Finding your way
 
-The links under **On this page** jump to each part of the form.
+The numbered links under **On this page** jump to each part of the form. Once you scroll past them, a **Back to top** button appears in the bottom corner and takes you to the top of the page.
+
+Nothing is written to your files until you save. Your story and campaign updates show **Unsaved changes** when you edit them, and a **Save changes** bar stays at the bottom of the window while anything is unsaved and the real **Save** button is out of view. It does the same as **Save**.
 
 Under **Configuration** you can **Import an existing configuration** from another file, or **Reset to defaults**. Neither changes your files until you save.
 
@@ -66,7 +84,34 @@ Select some text and choose a button; choose it again to remove the formatting. 
 
 The story is saved in `content/story.md`. You can also edit that file in any text editor. Reload the setup page afterwards.
 
-Dated updates are separate files in `content/updates/`.
+## Campaign updates
+
+Post news for your supporters. Your page shows updates newest first, under the story.
+
+
+- Choose **Add update**, then enter a **title**, a **date** and the **text**. The date starts as today. The text has the same formatting buttons and shortcuts as your story. Choose **Done**.
+- Choose **Edit** or **Delete** beside an update. Deleting asks you to confirm first.
+- **Nothing is written until you choose Save**, like everything else on the page. Until then the list marks each update **New**, **Changed** or **Will be deleted**. **Undo delete** takes a deletion back. The browser warns you before you leave with unsaved changes.
+- If you leave a title, date or text empty, **Done** and **Save** tell you which and take you to it. What you typed stays.
+- A deleted or replaced update is copied to the `.backups` folder first, so it can be recovered. If an update was changed somewhere else after you opened the page, you are asked before it is replaced.
+- **Show campaign updates on my page** turns the whole section on or off. Turning it off keeps your updates.
+
+Each update is one file in `content/updates/`. The tool names a new file from its date and title, such as `2026-12-25-christmas-day-update.md`, and adds `-2`, `-3` and so on when another update has the same date and title. A file keeps its name when you edit it, so editing never makes a copy. You never need to open these files.
+
+### Writing updates by hand (optional)
+
+Updates you made yourself before this tool had the section work as they are, with no conversion. A file starts with a title and date, then the text:
+
+```markdown
+---
+title: Christmas Day update
+date: 2026-12-25
+---
+
+Thank you to everyone who has supported us.
+```
+
+Lines at the top that the tool does not know, such as an author, are kept when you edit the update there. A file whose title or date cannot be read is listed as needing attention; edit it to correct it, or delete it. If you change files in an editor while the setup page is open, reload the page.
 
 ## Photos
 
@@ -175,7 +220,7 @@ Both appear in your website's footer and are publicly visible.
 
 ## Display options
 
-Choose what your page shows. Donations are anonymous unless **Enable donor recognition** is on, the donor asks to be recognized, and you add the approved name under Donations so far.
+Choose what your page shows. (Showing or hiding campaign updates is under [Campaign updates](#campaign-updates).) Donations are anonymous unless **Enable donor recognition** is on, the donor asks to be recognized, and you add the approved name under Donations so far.
 
 **Show donation count** is on to begin with. Turn it off to show the amount without saying how many donations make it up. No figure changes, the count is left out of your published page, and your records keep it. Visitors can still count the entries in your recent list; turn off **Show recent donations** too if that matters.
 
@@ -214,23 +259,23 @@ Save, build and publish your website. You do not need to paste any code: the web
 
 Saving does not automatically update your published website.
 
-- **Preview your website:** run `npm run dev` and open the URL displayed in your terminal. The preview updates when you save.
-- **Build your website:** run `npm run build`, then upload the generated files in the `dist` folder to your web host. See the [publishing guide](publishing.md).
-
-If you use your own folder, such as `private/site`, set `SITE_DIR` in the same terminal first, as below.
+- **Preview while you edit:** run `npm run edit`. It starts the setup tool and a live preview of your page, and the setup page links to the preview. The preview refreshes by itself when you save, and when you change a file in an editor. Changing your settings file in an editor restarts the preview, and some browsers (Firefox in our tests) then need a manual reload. It is a development preview, so it is slower than your published page.
+- **Preview on its own:** `npm run dev` starts only the preview, at the address it displays.
+- **Preview the finished build:** run `npm run build`, then `npm run preview`. This shows exactly what would be published, from the last build. It does not update as you edit, and it refuses to show a build made from a different site folder than the one you are using.
+- **Publish:** `npm run deploy` for GitHub Pages, or upload the files in the `dist` folder after `npm run build`. See the [publishing guide](publishing.md).
 
 ### Keeping personal files private
 
 If you share this project's code publicly, keep your own settings and photos out of it. Use the `private/site` folder, which Git ignores:
 
 1. Copy the whole `site` folder to `private/site`. Skip this if you already have that folder.
-2. In PowerShell, run `$env:SITE_DIR = 'private/site'`.
-3. In the same window, use `npm run setup`, `npm run dev` and `npm run build` as usual.
+2. Run `npm run edit`, `npm run setup`, `npm run dev` or `npm run build` as usual.
 
-On macOS or Linux, put `SITE_DIR=private/site` in front of each command.
+Once `private/site` has a `site.config.json`, every command uses it automatically. You do not set anything in each terminal window. Each command prints the folder it chose, and the setup page names it at the top.
 
-- The setting lasts only for that terminal window. **Set it again in every new window.** Without it you see, edit and build the sample page.
-- The setup page names the folder it is editing near the top. Check it.
+- If `private/site` exists but its `site.config.json` is missing, the commands stop with a message. They never fall back to the sample.
+- To work on the fictional sample on purpose, set `SITE_DIR=site` for that command. To use another folder, set `SITE_DIR` to it. `SITE_DIR` always wins. In PowerShell, run `$env:SITE_DIR = 'site'`, and clear it with `Remove-Item Env:SITE_DIR`; on macOS or Linux, put `SITE_DIR=site` in front of the command.
+- `npm run deploy` publishes only your own folder, and refuses the sample.
 - "Private" means Git leaves the folder out. What you publish is still visible to visitors.
 - Git does not back this folder up. Keep your own copy.
 
@@ -240,7 +285,10 @@ On macOS or Linux, put `SITE_DIR=private/site` in front of each command.
 
 | What you see | What to do |
 |---|---|
-| The sample page, not yours | Set `SITE_DIR` in this terminal window: see [Keeping personal files private](#keeping-personal-files-private) |
+| The sample page, not yours | You have no `private/site/site.config.json`, or `SITE_DIR=site` is set. See [Keeping personal files private](#keeping-personal-files-private) |
+| `Your personal folder … exists but has no site.config.json` | Restore your `site.config.json` in `private/site`, or start again from the sample with `SITE_DIR=private/site` |
+| `npm run preview` says the build is from another site, or there is no build | Run `npm run build`, then `npm run preview` |
+| `npm run edit` shows other port numbers than usual | Another program is using the usual ones. Use the addresses it prints |
 | `The site configuration is not valid` | Read the lines below it. Each names a setting and what to change |
 | `payment.paypal.donationUrl: Required` | Add your PayPal link, choose Cash App only, or set the PayPal environment to Demo |
 | `payment.cashapp.url: Required` | Add your $Cashtag, or choose PayPal only |

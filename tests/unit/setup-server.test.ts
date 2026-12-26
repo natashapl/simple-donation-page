@@ -240,9 +240,12 @@ describe('saving', () => {
     expect(await state()).toEqual({
       folder: 'site',
       isProjectSiteFolder: true,
+      siteKind: 'sample',
+      previewUrl: null,
       config: null,
       story: null,
       photos: [],
+      updates: [],
     });
   });
 

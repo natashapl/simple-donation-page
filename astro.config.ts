@@ -7,12 +7,15 @@ import { TAG_MANAGER_SOURCES } from './src/integrations/analytics.ts';
 import { fontFamilies } from './src/integrations/fonts.ts';
 import { safeMarkdown } from './src/integrations/markdown.ts';
 import { staticHostingIntegration } from './src/integrations/hosting.ts';
+import { chooseSite, describeSite } from './src/integrations/site-dir.ts';
 import { loadSite, siteIntegration } from './src/integrations/site.ts';
 import { totalsSources, trackedIntegration } from './src/integrations/tracked.ts';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-// SITE_DIR and OUT_DIR let the tests build other sites from the same code.
-const source = loadSite(root, process.env['SITE_DIR'] ?? 'site');
+// SITE_DIR and OUT_DIR let the tests build other sites from the same code. Without
+// SITE_DIR, your own private/site is used when it exists (src/integrations/site-dir.ts).
+const choice = chooseSite(root);
+const source = loadSite(root, choice.dir);
 // Both kinds of page are plain files. A tracked one also asks for its totals.
 const totals = source.config.mode === 'tracked' ? source.config.tracking?.totalsUrl : undefined;
 // Without an address yet, the page is built for the top of a domain.
@@ -60,7 +63,7 @@ export default defineConfig({
     syntaxHighlight: false,
   },
   integrations: [
-    siteIntegration(source),
+    siteIntegration(source, describeSite(root, choice)),
     staticHostingIntegration(),
     ...(totals ? [trackedIntegration()] : []),
   ],

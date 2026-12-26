@@ -10,8 +10,9 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "edit": "node scripts/edit.ts",
     "build": "astro build",
-    "preview": "astro preview",
+    "preview": "node scripts/preview.ts",
     "deploy": "node scripts/deploy.ts",
     "setup": "astro dev --config astro.setup.config.ts --ignore-lock --open /setup",
     "check": "astro check",

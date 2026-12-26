@@ -7,10 +7,16 @@ import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
+import { chooseSite, describeSite } from './src/integrations/site-dir.ts';
 import { setupHandler } from './src/setup/server/handler.ts';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const siteDir = path.resolve(root, process.env['SITE_DIR'] ?? 'site');
+// The same choice as the build and the preview (src/integrations/site-dir.ts).
+const choice = chooseSite(root);
+const siteDir = choice.dir;
+console.log(describeSite(root, choice));
+// Set by "npm run edit", which starts a preview of the page beside this tool.
+const previewUrl = process.env['SETUP_PREVIEW_URL'] || undefined;
 // A new key each time the tool starts. The page reads it while being rendered.
 const key = randomBytes(32).toString('base64url');
 process.env['SETUP_SESSION_KEY'] = key;
@@ -35,7 +41,9 @@ export default defineConfig({
         name: 'donation-setup-files',
         configureServer(server) {
           // Registered here so that it runs before the server's own handlers.
-          server.middlewares.use(setupHandler({ root, siteDir, key }));
+          server.middlewares.use(
+            setupHandler({ root, siteDir, key, ...(previewUrl ? { previewUrl } : {}) }),
+          );
         },
       },
     ],

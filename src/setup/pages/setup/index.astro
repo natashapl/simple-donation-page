@@ -24,6 +24,7 @@ const METHODS = [
 const SECTIONS = [
   ['section-page', 'Website details'],
   ['section-story', 'Story'],
+  ['section-updates', 'Campaign updates'],
   ['section-photos', 'Photos'],
   ['goal', 'Fundraising goal'],
   ['section-donations', 'Donations so far'],
@@ -50,13 +51,19 @@ const FORMATS = [
     Customize your donation website using the options below. All changes are made locally on your
     computer.
   </p>
-  <p>
-    You are editing the folder <code id="folder">site</code>.
+  <p id="site-banner" class="setup__site" data-kind="">
+    <strong id="site-label">Editing the folder</strong> <code id="folder">site</code>
   </p>
   <p id="folder-note" class="setup__notice" hidden>
-    This is the project's own <code>site</code> folder. That is right for a private copy. If you
-    share this code publicly, do not save a real PayPal address or personal photos here: the guide
-    explains how to use a private folder.
+    This is the fictional sample, which anyone who gets this code can read. Do not save a real
+    PayPal address or personal photos here. Your own page belongs in <code>private/site</code>: the
+    guide explains how to set it up.
+  </p>
+  <p id="preview-top" hidden>
+    Your page is open in another browser tab, where it shows your saved changes.
+    <a id="preview-top-link" href="/setup" target="_blank" rel="noopener">
+      Open it again (opens in a new tab)
+    </a>
   </p>
   <Help topic="before-you-start" label="Read the setup guide" />
   <noscript>
@@ -65,15 +72,15 @@ const FORMATS = [
     </p>
   </noscript>
 
-  <nav class="contents" aria-labelledby="contents-heading">
+  <nav class="contents" id="contents" tabindex="-1" aria-labelledby="contents-heading">
     <h2 id="contents-heading">On this page</h2>
-    <ul role="list">
+    <ol role="list">
       {SECTIONS.map(([id, text]) => (
         <li data-section={id}>
           <a href={`#${id}`}>{text}</a>
         </li>
       ))}
-    </ul>
+    </ol>
   </nav>
 
   <section class="setup__start" aria-labelledby="start-heading">
@@ -151,6 +158,9 @@ const FORMATS = [
     <fieldset id="section-story" tabindex="-1">
       <legend>Your story</legend>
       <Help topic="your-story" label="Help with your story" />
+      <p class="unsaved" id="story-unsaved" hidden>
+        Unsaved changes. Use Save to keep them.
+      </p>
       <div class="field" data-field="story">
         <label for="story">Story</label>
         <p class="field__help" id="story-help">
@@ -165,6 +175,69 @@ const FORMATS = [
           ))}
         </div>
         <textarea id="story" rows="14" aria-describedby="story-help"></textarea>
+      </div>
+    </fieldset>
+
+    <fieldset id="section-updates" tabindex="-1">
+      <legend>Campaign updates</legend>
+      <Help topic="campaign-updates" label="Help with campaign updates" />
+      <p class="unsaved" id="updates-unsaved" hidden>
+        Unsaved changes. Use Save to keep them.
+      </p>
+      <Checkbox path="sections.updates" label="Show campaign updates on my page" />
+      <p id="updates-empty" hidden>
+        You have no campaign updates yet.
+      </p>
+      <ul id="update-list" class="update-list"></ul>
+      <button type="button" class="button" id="add-update">
+        Add update
+      </button>
+      <div
+        id="update-editor"
+        class="update-editor"
+        role="group"
+        aria-labelledby="update-editor-heading"
+        hidden
+      >
+        <h3 id="update-editor-heading" tabindex="-1">
+          New update
+        </h3>
+        <div class="field" data-field="updates.title">
+          <label for="update-title">Update title (required)</label>
+          <input
+            id="update-title"
+            type="text"
+            autocomplete="off"
+            maxlength="200"
+            aria-required="true"
+          />
+          <p class="field__error" id="update-title-error" hidden></p>
+        </div>
+        <div class="field" data-field="updates.date">
+          <label for="update-date">Update date (required)</label>
+          <input id="update-date" type="date" aria-required="true" />
+          <p class="field__error" id="update-date-error" hidden></p>
+        </div>
+        <div class="field" data-field="updates.body">
+          <label for="update-body">Update text (required)</label>
+          <div class="toolbar" role="group" aria-label="Formatting for the update">
+            {FORMATS.map(([format, label]) => (
+              <button type="button" class="button" data-format={format}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <textarea id="update-body" rows="8" aria-required="true"></textarea>
+          <p class="field__error" id="update-body-error" hidden></p>
+        </div>
+        <div class="setup__actions">
+          <button type="button" class="button button--primary" id="update-done">
+            Done
+          </button>
+          <button type="button" class="button" id="update-cancel">
+            Cancel
+          </button>
+        </div>
       </div>
     </fieldset>
 
@@ -495,7 +568,6 @@ const FORMATS = [
     <fieldset id="section-sections" tabindex="-1">
       <legend>Display options</legend>
       <Help topic="display-options" label="Help with display options" />
-      <Checkbox path="sections.updates" label="Show campaign updates" />
       <Checkbox
         path="sections.donationCount"
         label="Show donation count"
@@ -703,25 +775,80 @@ const FORMATS = [
     </div>
     <p id="status" role="status"></p>
     <h3>Preview and publish</h3>
-    <p id="site-dir-note" hidden>
-      Before running these commands, set <code>SITE_DIR</code> to <code id="site-dir"></code> in
-      your terminal. Otherwise they use the sample website.
-    </p>
     <h4>Preview your website</h4>
-    <p>
-      <code>npm run dev</code>
+    <p id="preview-open" hidden>
+      <a id="preview-link" href="/setup" target="_blank" rel="noopener">
+        Open your page preview (opens in a new tab)
+      </a>
+      . It shows your saved changes.
     </p>
-    <p>Open the URL displayed in your terminal.</p>
-    <h4>Build your website</h4>
-    <p>
-      <code>npm run build</code>
+    <p id="preview-start" hidden>
+      Stop this tool, then run <code>npm run edit</code> to edit and preview together.
     </p>
-    <p>
-      Upload the generated files in the <code>dist</code> folder to your web host.
+    <p id="site-dir-note" hidden>
+      This tool is editing a folder you chose. Before using other commands, set
+      <code>SITE_DIR</code> to <code id="site-dir"></code> in your terminal, or they use another
+      folder.
     </p>
-    <p>Saving does not automatically update your published website.</p>
+    <h4>Publish your website</h4>
+    <p>Saving does not update your published website. This tool never publishes.</p>
+    <p class="unsaved" id="publish-unsaved" hidden>
+      You have unsaved changes. Save them first: publishing uses saved files only.
+    </p>
+    <ol id="publish-steps">
+      <li>Save your changes and check them in the preview.</li>
+      <li>
+        Open a second terminal window in the project folder. Leave the one running
+        <code>npm run edit</code> as it is, so you can keep editing.
+      </li>
+      <li>
+        In the second window, run <code>npm run deploy</code> to publish to GitHub Pages. For
+        another host, run
+        <code>npm run build</code> and upload the files in the <code>dist</code> folder.
+      </li>
+    </ol>
+    <p id="publish-folder-personal" hidden>
+      <code>npm run deploy</code> publishes this folder, <code id="publish-folder-name"></code>.
+    </p>
+    <p id="publish-folder-sample" hidden>
+      <code>npm run deploy</code> refuses the fictional sample. Set up your own page in
+      <code>private/site</code> first: the setup guide explains how.
+    </p>
+    <p id="publish-folder-custom" hidden>
+      In the second window, set <code>SITE_DIR</code> to
+      <code id="publish-folder-custom-name"></code> before running <code>npm run deploy</code>.
+      Otherwise it looks for <code>private/site</code>.
+    </p>
     <Help guide="publishing" label="Read the publishing guide" />
   </section>
+  <dialog id="update-delete" aria-labelledby="update-delete-heading">
+    <form method="dialog">
+      <h2 id="update-delete-heading">Delete this update?</h2>
+      <p id="update-delete-text"></p>
+      <div class="setup__actions">
+        <button type="submit" class="button" value="cancel" id="update-delete-cancel" autofocus>
+          Keep update
+        </button>
+        <button
+          type="submit"
+          class="button button--danger"
+          value="delete"
+          id="update-delete-confirm"
+        >
+          Delete update
+        </button>
+      </div>
+    </form>
+  </dialog>
+  <div class="savebar" id="savebar" hidden>
+    <p>You have unsaved changes.</p>
+    <button type="button" class="button button--primary" id="save-floating">
+      Save changes
+    </button>
+  </div>
+  <a class="button back-to-top" id="back-to-top" href="#main" hidden>
+    Back to top
+  </a>
 </SetupLayout>
 
 <script>

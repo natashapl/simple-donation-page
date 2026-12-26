@@ -148,7 +148,7 @@ A page with Cash App also asks donors to include “Donation” in the payment n
 
 | Setting | Default | Meaning | Setup page |
 |---|---|---|---|
-| `sections.updates` | `true` | Show campaign updates (the dated update files) | Yes |
+| `sections.updates` | `true` | Show campaign updates (the dated update files). Hiding keeps the files | Yes, under Campaign updates |
 | `sections.recentDonations` | `true` | Show recent donations | Yes |
 | `sections.donationCount` | `true` | Show the donation count with a fundraiser's totals. When `false` the count is not published | Yes |
 | `sections.recentCount` | `5` | How many, 1 to 20 | Yes |
@@ -213,7 +213,7 @@ In tracked mode, `manual` and `donations` are kept but not shown. `page.type`, `
 
 The story is `content/story.md`, written in [Markdown](https://commonmark.org/help/).
 
-Updates are one file each in `content/updates/`, shown newest first when `sections.updates` is on. Each starts with a title and date:
+Updates are one file each in `content/updates/`, shown newest first when `sections.updates` is on. The setup tool's **Campaign updates** section adds, edits and deletes them for you, naming new files `YYYY-MM-DD-title.md`; you only need this format to write one by hand. Each starts with a title and date. Other lines at the top are allowed and are kept by the setup tool:
 
 ```markdown
 ---

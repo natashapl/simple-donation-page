@@ -1,6 +1,6 @@
 # Your site folder
 
-Everything you change to make the page yours lives here. After editing, run `npm run build` (or keep `npm run dev` open to preview).
+Everything you change to make the page yours lives here. After editing, run `npm run build` (or keep `npm run edit` open to edit and preview).
 
 `npm run setup` opens a local page that loads this folder, saves your settings and story, and adds photos; see [the setup guide](../docs/setup.md). All settings are listed in the [settings reference](../docs/configuration.md). Before it replaces a file it keeps a copy in `.backups/` here, which Git ignores.
 
@@ -33,14 +33,14 @@ The sample content here is fictional, and its payment setting is `demo`, which a
 
 Your own photos, text and real PayPal donation URL or Cash App link belong only in your personal copy: a private repository, or a folder this project ignores. Never add them to the public template, a demo or test files. That address is visible to anyone who visits your published page, which is expected; it should not appear anywhere else you share the code.
 
-To build from a folder outside the template, such as the ignored `private/site/`, set `SITE_DIR`:
+Keep your own copy in the ignored `private/site/`. When it has a `site.config.json`, every command uses it automatically and prints which folder it chose. To use the sample on purpose, or another folder, set `SITE_DIR`:
 
 ```powershell
 # PowerShell
-$env:SITE_DIR = 'private/site'; npm run dev
+$env:SITE_DIR = 'site'; npm run dev
 ```
 
 ```bash
 # macOS, Linux or Git Bash
-SITE_DIR=private/site npm run dev
+SITE_DIR=site npm run dev
 ```

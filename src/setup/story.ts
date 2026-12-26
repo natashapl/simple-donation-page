@@ -19,7 +19,12 @@ function apply(box: HTMLTextAreaElement, edit: Edit) {
   box.setSelectionRange(edit.select.start, edit.select.end);
 }
 
-export function storyEditor(box: HTMLTextAreaElement, announce: (message: string) => void) {
+/** Formatting for one text box: its own buttons, which sit in `toolbar`. */
+export function storyEditor(
+  box: HTMLTextAreaElement,
+  announce: (message: string) => void,
+  toolbar: ParentNode,
+) {
   const selection = () => ({ start: box.selectionStart, end: box.selectionEnd });
 
   const addLink = () => {
@@ -35,7 +40,7 @@ export function storyEditor(box: HTMLTextAreaElement, announce: (message: string
     apply(box, linkEdit(box.value, chosen, address));
   };
 
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-format]')) {
+  for (const button of toolbar.querySelectorAll<HTMLButtonElement>('[data-format]')) {
     button.addEventListener('click', () => {
       const format = button.dataset['format'] as Format | 'link';
       if (format === 'link') addLink();

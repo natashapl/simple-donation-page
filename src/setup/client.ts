@@ -27,6 +27,8 @@ import { calculate } from '../core/donations.ts';
 import { formatMoney, isCurrencyCode, parseAmount } from '../core/money.ts';
 import { formatDate } from '../core/text.ts';
 import { ApiError, readState, save } from './api.ts';
+import { backToTop } from './back-to-top.ts';
+import { updatesEditor } from './campaign-updates.ts';
 import { listEditor } from './lists.ts';
 import { photoEditor } from './photos.ts';
 import { storyEditor } from './story.ts';
@@ -81,7 +83,34 @@ const disk = {
 
 const configChanged = () => JSON.stringify(config) !== disk.config;
 const storyChanged = () => story.value !== disk.story;
-const isUnsaved = () => configChanged() || storyChanged();
+const isUnsaved = () => configChanged() || storyChanged() || updates.changed();
+
+const storyNote = find<HTMLElement>('#story-unsaved');
+const updatesNote = find<HTMLElement>('#updates-unsaved');
+const saveBar = find<HTMLElement>('#savebar');
+const saveFloating = find<HTMLButtonElement>('#save-floating');
+let saveInView = false;
+/** Some browsers do not focus a button when it is clicked, so remember it. */
+let savedFromBar = false;
+/** After saving from the bar, it says so for a moment instead of vanishing. */
+let barSaved = false;
+const saveBarText = find<HTMLElement>('#savebar p');
+
+/**
+ * Says where there are unsaved changes: a note in the story and updates, and a
+ * bar with a Save button while the real one is out of view.
+ */
+function refreshUnsaved() {
+  storyNote.hidden = !storyChanged();
+  find<HTMLElement>('#publish-unsaved').hidden = !isUnsaved();
+  updatesNote.hidden = !updates.changed();
+  const unsaved = isUnsaved();
+  saveBar.hidden = (!unsaved && !barSaved) || saveInView;
+  saveBarText.textContent = barSaved && !unsaved ? 'Saved.' : 'You have unsaved changes.';
+  saveFloating.hidden = barSaved && !unsaved;
+  saveFloating.disabled = saveButton.disabled;
+  document.body.dataset['savebar'] = String(!saveBar.hidden);
+}
 
 function fill() {
   for (const control of controls) {
@@ -426,7 +455,9 @@ function badDates(): ConfigIssue[] {
 
 /** Everything wrong with the form as it stands. */
 function checkForm(): Review {
-  const { errors, warnings: notes } = reviewConfig(config);
+  const { errors: settingErrors, warnings: notes } = reviewConfig(config);
+  // An open update is checked with the settings, so that Save cannot skip it.
+  const errors = [...settingErrors, ...updates.issues()];
   const unreadable = badDates();
   const paths = new Set(unreadable.map((issue) => issue.path));
   return {
@@ -588,7 +619,23 @@ for (const control of controls) {
   });
 }
 
-storyEditor(story, announce);
+storyEditor(story, announce, find<HTMLElement>('[data-field="story"]'));
+
+/** Campaign updates: a list and an editor; saved with everything else. */
+const updates = updatesEditor({
+  announce,
+  locale: () => {
+    const locale = getSetting(config, 'site.locale');
+    return typeof locale === 'string' && locale ? locale : 'en-US';
+  },
+  // Shows the problems of fields just checked, and keeps watching them.
+  attempt: (paths) => {
+    attempt(paths);
+  },
+  revalidate: () => {
+    revalidate(false);
+  },
+});
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
@@ -788,10 +835,27 @@ function fail(message: string, issues: ConfigIssue[] = []) {
   goToProblems();
 }
 
+/** Shows the errors of fields that were just checked, and keeps watching them. */
+function attempt(paths: string[]) {
+  checked = true;
+  for (const path of paths) watched.add(path);
+  revalidate(false);
+}
+
 /** Saves what changed. `versions` replaces the expected ones after a conflict. */
 async function write() {
+  if (!updates.commitOpen()) {
+    // An update still open is part of this save, so it must be complete.
+    const found = updates.issues();
+    attempt(found.map((issue) => issue.path));
+    announce('Nothing was saved. The update you are editing needs attention.');
+    goToProblems();
+    return;
+  }
   const withConfig = configChanged() || !disk.hasConfig;
   const withStory = storyChanged();
+  const pending = updates.changes();
+  const withUpdates = pending.updates.length + pending.deletions.length > 0;
   if (withConfig || badDates().length > 0) {
     const result = review();
     if (result.errors.length > 0) {
@@ -808,7 +872,7 @@ async function write() {
       return;
     }
   }
-  if (!withConfig && !withStory) {
+  if (!withConfig && !withStory && !withUpdates) {
     announce('There is nothing new to save.');
     return;
   }
@@ -816,6 +880,7 @@ async function write() {
   const changes = {
     ...(withConfig ? { config, configVersion: disk.configVersion } : {}),
     ...(withStory ? { story: sent.story, storyVersion: disk.storyVersion } : {}),
+    ...(withUpdates ? pending : {}),
   };
   let result;
   try {
@@ -829,10 +894,23 @@ async function write() {
         error.status === 403
           ? ' Before reloading, copy your story and download your configuration.'
           : '';
-      fail(error.message + keep, issues);
+      // Problems found by the server are about updates the page already checked.
+      const named = issues?.map((issue) => {
+        const found = /^updates\[(\d+)\]\.(\w+)$/.exec(issue.path);
+        if (!found) return issue;
+        const title = updates.titleAt(Number(found[1]));
+        return { path: '', message: `Update${title ? ` “${title}”` : ''}: ${issue.message}` };
+      });
+      fail(error.message + keep, named);
       return;
     }
-    const files = conflicts.map((conflict) => conflict.file).join(' and ');
+    const files = [
+      ...new Set(
+        conflicts.map((conflict) =>
+          conflict.file.startsWith('content/updates/') ? 'Campaign updates' : conflict.file,
+        ),
+      ),
+    ].join(' and ');
     if (
       !window.confirm(
         `${files} changed since this page opened. Replace with what is on this page? The newer file is kept in the .backups folder.`,
@@ -843,6 +921,7 @@ async function write() {
     }
     for (const { file, version } of conflicts) {
       if (file.endsWith('.json')) disk.configVersion = version;
+      else if (file.startsWith('content/updates/')) updates.accept(file, version);
       else disk.storyVersion = version;
     }
     await write();
@@ -856,26 +935,96 @@ async function write() {
     disk.unreadableConfig = false;
   }
   if (withStory) disk.story = sent.story;
+  if (withUpdates) updates.load(result.updates);
   if (!withConfig) clearReview();
+  const { created, edited, deleted } = result.updatesSaved;
+  const counted = [
+    created > 0 ? `${String(created)} added` : '',
+    edited > 0 ? `${String(edited)} changed` : '',
+    deleted > 0 ? `${String(deleted)} deleted` : '',
+  ].filter(Boolean);
+  const saved = [
+    ...result.saved,
+    ...(counted.length > 0 ? [`campaign updates (${counted.join(', ')})`] : []),
+  ];
   announce(
-    result.saved.length === 0
+    saved.length === 0
       ? 'Your files already match. There was nothing to change.'
-      : `Saved ${result.saved.join(' and ')} in ${disk.folder}.${result.backedUp ? ' The previous version is in the .backups folder.' : ''}`,
+      : `Saved ${saved.join(' and ')} in ${disk.folder}.${result.backedUp ? ' The previous version is in the .backups folder.' : ''}`,
   );
 }
 
 saveButton.addEventListener('click', async () => {
+  const fromBar = savedFromBar;
+  savedFromBar = false;
   saveButton.disabled = true;
+  refreshUnsaved();
   try {
     await write();
   } finally {
     saveButton.disabled = false;
+    refreshUnsaved();
+    if (fromBar && !isUnsaved()) {
+      // Say so where you are, and keep your place; the full message is beside Save.
+      barSaved = true;
+      refreshUnsaved();
+      saveButton.focus({ preventScroll: true });
+      setTimeout(() => {
+        barSaved = false;
+        refreshUnsaved();
+      }, 3000);
+    }
   }
 });
+
+saveFloating.addEventListener('click', () => {
+  savedFromBar = true;
+  saveButton.click();
+});
+
+// Any edit, click or reset may change what is unsaved; look once it has been handled.
+for (const type of ['input', 'change', 'click']) {
+  document.addEventListener(type, () => setTimeout(refreshUnsaved, 0));
+}
+new IntersectionObserver(([entry]) => {
+  saveInView = entry?.isIntersecting ?? false;
+  refreshUnsaved();
+}).observe(find<HTMLElement>('#section-save'));
 
 window.addEventListener('beforeunload', (event) => {
   if (isUnsaved()) event.preventDefault();
 });
+
+const SITE_LABELS = {
+  personal: 'Editing your own page:',
+  sample: 'Editing the fictional sample:',
+  custom: 'Editing a folder you chose:',
+};
+
+/** Says which site this is, and where its preview is, if there is one. */
+function showSite(state: Awaited<ReturnType<typeof readState>>) {
+  const kind = state.siteKind ?? (state.isProjectSiteFolder ? 'sample' : 'custom');
+  find<HTMLElement>('#site-banner').dataset['kind'] = kind;
+  find<HTMLElement>('#site-label').textContent = SITE_LABELS[kind];
+  find<HTMLElement>('#folder').textContent = state.folder;
+  find<HTMLElement>('#folder-note').hidden = kind !== 'sample';
+  find<HTMLElement>('#site-dir').textContent = state.folder;
+  find<HTMLElement>('#site-dir-note').hidden = kind !== 'custom';
+  for (const which of ['personal', 'sample', 'custom'] as const) {
+    find<HTMLElement>(`#publish-folder-${which}`).hidden = kind !== which;
+  }
+  find<HTMLElement>('#publish-folder-name').textContent = state.folder;
+  find<HTMLElement>('#publish-folder-custom-name').textContent = state.folder;
+  // Only this computer's own preview address is ever linked.
+  const preview = state.previewUrl && /^http:\/\/localhost:\d+\/?$/.test(state.previewUrl);
+  find<HTMLElement>('#preview-open').hidden = !preview;
+  find<HTMLElement>('#preview-start').hidden = Boolean(preview);
+  find<HTMLElement>('#preview-top').hidden = !preview;
+  if (preview) {
+    find<HTMLAnchorElement>('#preview-link').href = state.previewUrl ?? '';
+    find<HTMLAnchorElement>('#preview-top-link').href = state.previewUrl ?? '';
+  }
+}
 
 /** Reads the site folder and fills the form from it. */
 async function load() {
@@ -891,14 +1040,11 @@ async function load() {
     return;
   }
   disk.folder = state.folder;
-  find<HTMLElement>('#folder').textContent = state.folder;
-  find<HTMLElement>('#folder-note').hidden = !state.isProjectSiteFolder;
-  // Without SITE_DIR the preview and build commands use the sample folder.
-  find<HTMLElement>('#site-dir').textContent = state.folder;
-  find<HTMLElement>('#site-dir-note').hidden = state.isProjectSiteFolder;
+  showSite(state);
   disk.configVersion = state.config?.version ?? null;
   disk.storyVersion = state.story?.version ?? null;
   photos.setFolder(state.photos);
+  updates.load(state.updates ?? []);
   story.value = state.story?.text ?? '';
   disk.story = story.value;
 
@@ -932,7 +1078,12 @@ async function load() {
   }
 }
 
+const contentsNav = document.querySelector<HTMLElement>('#contents');
+const backLink = document.querySelector<HTMLElement>('#back-to-top');
+if (contentsNav && backLink) backToTop(contentsNav, backLink);
+
 void load().then(() => {
+  refreshUnsaved();
   form.inert = false;
   document.documentElement.dataset['ready'] = 'true';
 });

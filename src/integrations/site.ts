@@ -3,8 +3,9 @@
  * Only files named in the configuration are imported, so other files in the
  * folder are never published.
  */
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
 import { parseFrontmatter } from 'astro/markdown';
 import { z } from 'zod';
@@ -28,7 +29,8 @@ export interface SiteSource {
   analyticsTag: GoogleTag | null;
 }
 
-const updateFrontmatter = z.object({
+/** What an update's frontmatter must hold; the setup tool checks its edits against it. */
+export const updateFrontmatter = z.object({
   title: z.string().transform(cleanName).pipe(z.string().min(1).max(200)),
   date: z.union([z.iso.date(), z.date().transform((value) => value.toISOString().slice(0, 10))]),
 });
@@ -150,11 +152,33 @@ export function siteModule(source: SiteSource): { code: string; files: string[] 
 const ID = 'virtual:site';
 const RESOLVED = `\0${ID}`;
 
-export function siteIntegration(source: SiteSource): AstroIntegration {
+/**
+ * Where each build says which site it was made from, so that `npm run preview`
+ * never shows a build of another site. It stays outside the built folder.
+ */
+export const BUILD_INFO = path.join('.astro', 'build-info.json');
+
+export function siteIntegration(source: SiteSource, note?: string): AstroIntegration {
   return {
     name: 'donation-site',
     hooks: {
+      'astro:build:done': ({ dir }) => {
+        const file = path.resolve(BUILD_INFO);
+        let known: Record<string, unknown> = {};
+        try {
+          known = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>;
+        } catch {
+          // No record yet, or an unreadable one: start again.
+        }
+        known[path.resolve(fileURLToPath(dir))] = {
+          site: source.dir,
+          builtAt: new Date().toISOString(),
+        };
+        mkdirSync(path.dirname(file), { recursive: true });
+        writeFileSync(file, JSON.stringify(known, null, 2));
+      },
       'astro:config:setup': ({ updateConfig, addWatchFile, logger }) => {
+        if (note) logger.info(note);
         for (const warning of source.warnings) logger.warn(warning);
         // A configuration change restarts the development server.
         addWatchFile(source.configPath);
@@ -171,7 +195,9 @@ export function siteIntegration(source: SiteSource): AstroIntegration {
                   return code;
                 },
                 configureServer(server) {
-                  // Added or removed content files change what the module imports.
+                  // Added or removed content files change what the module imports, and
+                  // so does a changed update: its title and date are read into the module.
+                  const updates = path.join(source.dir, 'content', 'updates');
                   const refresh = (file: string) => {
                     if (!path.resolve(file).startsWith(path.join(source.dir, 'content'))) return;
                     for (const environment of Object.values(server.environments)) {
@@ -181,6 +207,9 @@ export function siteIntegration(source: SiteSource): AstroIntegration {
                     server.ws.send({ type: 'full-reload' });
                   };
                   server.watcher.on('add', refresh).on('unlink', refresh);
+                  server.watcher.on('change', (file) => {
+                    if (path.resolve(file).startsWith(updates)) refresh(file);
+                  });
                 },
               },
             ],

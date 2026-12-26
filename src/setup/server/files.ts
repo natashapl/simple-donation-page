@@ -10,12 +10,27 @@ import sharp from 'sharp';
 import { reviewConfig, writeConfigFile, type RawConfig } from '../../core/config/edit.ts';
 import { parseConfig, type ConfigIssue } from '../../core/config/load.ts';
 import { missingFiles } from '../../integrations/site.ts';
+import {
+  UPDATES_FOLDER,
+  checkUpdate,
+  inPageOrder,
+  isUpdateName,
+  newName,
+  parseUpdate,
+  sameUpdate,
+  updateFile,
+  type UpdateEntry,
+} from './updates.ts';
+
+export type { UpdateEntry };
 
 export const LIMITS = {
   saveBytes: 1024 * 1024,
   storyCharacters: 200_000,
   photoBytes: 25 * 1024 * 1024,
   backups: 10,
+  /** Updates added, changed or deleted by one save. */
+  updatesPerSave: 100,
 };
 
 const CONFIG = 'site.config.json';
@@ -146,13 +161,42 @@ export async function listPhotos(siteDir: string): Promise<Photo[]> {
     .sort((a, b) => a.src.localeCompare(b.src, 'en', { numeric: true }));
 }
 
+/** The update files that are plain files in the updates folder, other files ignored. */
+async function updateFileNames(siteDir: string): Promise<{ all: string[]; updates: string[] }> {
+  let entries;
+  try {
+    entries = await readdir(path.join(siteDir, UPDATES_FOLDER), { withFileTypes: true });
+  } catch (error) {
+    if (isMissing(error)) return { all: [], updates: [] };
+    throw error;
+  }
+  return {
+    all: entries.map((entry) => entry.name),
+    updates: entries
+      .filter((entry) => entry.isFile() && isUpdateName(entry.name))
+      .map((entry) => entry.name),
+  };
+}
+
+export async function listUpdates(siteDir: string): Promise<UpdateEntry[]> {
+  const { updates } = await updateFileNames(siteDir);
+  const entries = await Promise.all(
+    updates.map(async (name) => {
+      const file = await readText(path.join(siteDir, UPDATES_FOLDER, name));
+      return file ? parseUpdate(name, file.text, file.version) : null;
+    }),
+  );
+  return entries.filter((entry) => entry !== null).sort(inPageOrder);
+}
+
 export async function readSite(siteDir: string) {
-  const [config, story, photos] = await Promise.all([
+  const [config, story, photos, updates] = await Promise.all([
     readText(path.join(siteDir, CONFIG)),
     readText(path.join(siteDir, STORY)),
     listPhotos(siteDir),
+    listUpdates(siteDir),
   ]);
-  return { config, story, photos };
+  return { config, story, photos, updates };
 }
 
 export interface SaveRequest {
@@ -162,6 +206,10 @@ export interface SaveRequest {
   /** Present only when the page changed the story. */
   story?: unknown;
   storyVersion?: string | null;
+  /** New updates (no name) and changed ones (with the name and version they were read with). */
+  updates?: unknown;
+  /** Updates to remove, each with the version it was read with. */
+  deletions?: unknown;
 }
 
 function checkConfig(siteDir: string, value: unknown): RawConfig {
@@ -191,6 +239,10 @@ interface Write {
   name: string;
   content: string;
   current: TextFile | null;
+  /** The file is deleted after a backup, not written. */
+  remove?: true;
+  /** A campaign update, counted apart from the settings and the story. */
+  update?: true;
 }
 
 async function save(siteDir: string, request: SaveRequest) {
@@ -229,22 +281,119 @@ async function save(siteDir: string, request: SaveRequest) {
     );
   }
 
+  const counts = { created: 0, edited: 0, deleted: 0 };
+  await planUpdates(siteDir, request, writes, conflicts, counts);
+
   // Nothing is written unless everything can be.
   if (conflicts.length > 0) {
     throw new SetupError(409, 'Files changed since they were opened.', { conflicts });
   }
-  for (const { name, content, current } of writes) {
+  for (const { name, content, current, remove, update } of writes) {
     const parent = await folder(siteDir, path.dirname(name) === '.' ? '' : path.dirname(name));
-    if (current) await backUp(siteDir, path.basename(name), current);
-    await replace(path.join(parent, path.basename(name)), content);
+    // Updates have their own backups, so the story's are never pushed out.
+    if (current) await backUp(siteDir, `${update ? 'update-' : ''}${path.basename(name)}`, current);
+    if (remove) await rm(path.join(parent, path.basename(name)), { force: true });
+    else await replace(path.join(parent, path.basename(name)), content);
   }
   const after = await readSite(siteDir);
   return {
-    saved: writes.map((write) => write.name),
+    saved: writes.filter((write) => !write.update).map((write) => write.name),
+    updatesSaved: counts,
+    updates: after.updates,
     backedUp: writes.some((write) => write.current !== null),
     configVersion: after.config?.version ?? null,
     storyVersion: after.story?.version ?? null,
   };
+}
+
+/**
+ * Adds the changes to campaign updates to the writes. A new update gets its own
+ * file name; an edited one keeps its name, so editing never makes a copy.
+ */
+async function planUpdates(
+  siteDir: string,
+  request: SaveRequest,
+  writes: Write[],
+  conflicts: { file: string; version: string | null }[],
+  counts: { created: number; edited: number; deleted: number },
+): Promise<void> {
+  const inputs = request.updates ?? [];
+  const removals = request.deletions ?? [];
+  if (!Array.isArray(inputs) || !Array.isArray(removals)) {
+    throw new SetupError(400, 'The updates are not valid.');
+  }
+  if (inputs.length + removals.length === 0) return;
+  if (inputs.length + removals.length > LIMITS.updatesPerSave) {
+    throw new SetupError(413, 'That is too many updates to save at once.');
+  }
+  const bad = new SetupError(400, 'The updates are not valid.');
+  const issues: ConfigIssue[] = [];
+  const checked = inputs.map((input: unknown, index) => {
+    const result = checkUpdate(input, index, LIMITS.storyCharacters);
+    issues.push(...result.issues);
+    return result.value;
+  });
+  if (issues.length > 0) throw new SetupError(422, 'Some updates are not valid.', { issues });
+
+  const named = new Set<string>();
+  const nameOf = (value: unknown): string | null => {
+    if (value === undefined || value === null) return null;
+    if (!isUpdateName(value) || named.has(value.toLowerCase())) throw bad;
+    named.add(value.toLowerCase());
+    return value;
+  };
+  const edits = inputs.map((input: Record<string, unknown>, index) => ({
+    name: nameOf(input['name']),
+    version: input['version'] ?? null,
+    value: checked[index],
+  }));
+  const deletions = removals.map((removal: Record<string, unknown>) => ({
+    name: nameOf(removal['name']),
+    version: removal['version'] ?? null,
+  }));
+
+  const taken = new Set((await updateFileNames(siteDir)).all.map((name) => name.toLowerCase()));
+  for (const name of named) taken.add(name);
+  const place = (name: string) => path.join(UPDATES_FOLDER, name).replaceAll('\\', '/');
+
+  for (const { name, version, value } of edits) {
+    if (value === undefined || value === null) throw bad;
+    if (name === null) {
+      const created = newName(value.date, value.title, taken);
+      taken.add(created.toLowerCase());
+      writes.push({
+        name: place(created),
+        content: updateFile(null, value),
+        current: null,
+        update: true,
+      });
+      counts.created += 1;
+      continue;
+    }
+    const current = await readText(path.join(siteDir, place(name)));
+    if (current && sameUpdate(parseUpdate(name, current.text, current.version), value)) continue;
+    if ((current?.version ?? null) !== version) {
+      conflicts.push({ file: place(name), version: current?.version ?? null });
+    }
+    const ending = current?.text.includes('\r\n') ? '\r\n' : '\n';
+    writes.push({
+      name: place(name),
+      content: updateFile(current?.text ?? null, value).replace(/\r\n?|\n/g, ending),
+      current,
+      update: true,
+    });
+    counts.edited += 1;
+  }
+  for (const { name, version } of deletions) {
+    if (name === null) throw bad;
+    const current = await readText(path.join(siteDir, place(name)));
+    // Already gone: nothing to remove.
+    if (!current) continue;
+    if (current.version !== version)
+      conflicts.push({ file: place(name), version: current.version });
+    writes.push({ name: place(name), content: '', current, remove: true, update: true });
+    counts.deleted += 1;
+  }
 }
 
 let queue: Promise<unknown> = Promise.resolve();

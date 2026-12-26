@@ -54,19 +54,11 @@ Check what is **visible** in your photos, such as house numbers, school logos or
 
 ## Using your private folder
 
-Set `SITE_DIR` in **every new terminal window**, before any command:
+Keep your own details in `private/site`. Once it has a `site.config.json`, `npm run edit`, `npm run setup`, `npm run dev`, `npm run build`, `npm run preview` and `npm run deploy` all use it, with nothing to set in each terminal window. Each command prints the folder it chose.
 
-```powershell
-$env:SITE_DIR = 'private/site'      # PowerShell
-```
-
-```bash
-export SITE_DIR=private/site        # macOS, Linux or Git Bash
-```
-
-Then `npm run setup`, `npm run dev` and `npm run build` all use your folder. To return to the sample, close the window, or in PowerShell run `Remove-Item Env:SITE_DIR`.
-
-If you forget, nothing breaks, but you see the sample page. A sample build is a demo that takes no donations.
+- If `private/site` exists but has lost its `site.config.json`, the commands stop with a message. They do not show the sample instead.
+- A fresh copy of the project, with no `private/site`, uses the sample. A sample build is a demo that takes no donations.
+- `SITE_DIR` always wins, for the rare time you want another folder, or the sample (`SITE_DIR=site`).
 
 **Back it up.** Git does not keep a copy of `private/`. Copy it somewhere safe from time to time. If your project folder is synced by a cloud service, `private/` is synced with it.
 
@@ -79,10 +71,10 @@ Basic and tracked pages are both ordinary files: HTML, pictures and fonts. Any w
 
 ### Build your page
 
-1. Set `SITE_DIR`, as above.
+1. Check that the command shows your own folder, as above.
 2. Add your website URL: run `npm run setup`, or set `site.url` in your configuration file. Include the folder if the page will not be at the top of the domain, such as `https://example.org/give/`.
 3. Run `npm run build`. Read any warnings.
-4. Run `npm run preview` in the same window and open the address. **Check that it is your page**, not the sample, and that the donation buttons open **your own** PayPal or Cash App page. Close them without paying.
+4. Run `npm run preview` and open the address. It shows the build you just made, and refuses one made from a different folder. **Check that it is your page**, not the sample, and that the donation buttons open **your own** PayPal or Cash App page. Close them without paying.
 
 Your page is now in the `dist` folder. Build and upload again after every change to your settings or text. With tracking on, new donations need no rebuild.
 
@@ -93,7 +85,7 @@ Your page is now in the `dist` folder. Build and upload again after every change
 3. Upload **everything inside** `dist/` into that folder, with an SFTP program such as FileZilla or the panel's file manager. The folder should then hold `index.html` and an `_astro` folder. Remove any placeholder `index` page DreamHost put there.
 4. Open `https://your-address/` and check it on a computer and a phone.
 
-To update, upload the new contents over the old.
+To update, run `npm run build` and upload the new contents over the old.
 
 ### GitHub Pages
 
@@ -105,14 +97,14 @@ One command builds your page and publishes it to a branch named `gh-pages` in yo
 npm run deploy
 ```
 
-It uses `private/site`, or the folder `SITE_DIR` names, and never the sample. Only the built page is sent: not your settings file, not your original photos, not anything else in `private/`. Your own branch and files are left as they are.
+It uses `private/site`, or the folder `SITE_DIR` names, and refuses the sample. Only the built page is sent: not your settings file, not your original photos, not anything else in `private/`. Your own branch and files are left as they are.
 
 **You need** your copy of this project in a GitHub repository that you can push to. A public repository works on a free account. A private one needs a paid plan, such as GitHub Pro. **The website is public either way.**
 
 **The first time:**
 
 1. Add your website URL (`npm run setup`, or `site.url`): your own domain, such as `https://give.example.org/`, or `https://yourusername.github.io/your-repository/`. Include the final folder in the second.
-2. Check your page with `npm run dev`, with `SITE_DIR` set. Then run `npm run deploy`.
+2. Check your page with `npm run edit`. Then run `npm run deploy`.
 3. In the repository on GitHub: **Settings**, **Pages**. Choose **Deploy from a branch**, then **gh-pages** and **/ (root)**.
 4. With your own domain:
    - Check that **Custom domain** shows it, or type it and save. The command adds the `CNAME` file that tells GitHub which domain to use.
@@ -120,7 +112,7 @@ It uses `private/site`, or the folder `SITE_DIR` names, and never the sample. On
    - Recommended: in your **account** settings, under **Pages**, [verify your domain](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages), so that nobody else can claim it.
 5. Turn on **Enforce HTTPS** when GitHub offers it. This can take up to a day.
 
-**To update**, after changing your settings, text or photos, run `npm run deploy` again. With tracking on, new donations need nothing.
+**To update**, after changing your settings, text, campaign updates or photos (`npm run edit`, then **Save**), run `npm run deploy` again. With tracking on, new donations need nothing.
 
 Each deployment replaces the branch, which keeps only the latest version. GitHub may keep older files for a while, so treat anything you have published as public. If the branch holds something this command would not have published, it stops and leaves it alone.
 

@@ -209,6 +209,7 @@ test('the contents list leads to each section, and Tab continues there', async (
   await expect(contents.getByRole('link')).toHaveText([
     'Website details',
     'Story',
+    'Campaign updates',
     'Photos',
     'Donations so far',
     'Payment methods',
@@ -237,6 +238,20 @@ test('the contents list leads to each section, and Tab continues there', async (
       await page.evaluate(() => document.activeElement?.closest('#section-appearance') !== null),
     ).toBe(true);
   }
+});
+
+test('a back-to-top link appears once the contents are out of view', async ({ page }) => {
+  await open(page);
+  const back = page.getByRole('link', { name: 'Back to top' });
+  await expect(back).toBeHidden();
+  await page.locator('#section-save').scrollIntoViewIfNeeded();
+  await expect(back).toBeVisible();
+  const box = await back.boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(24);
+  await back.click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.locator('#main')).toBeFocused();
+  await expect(back).toBeHidden();
 });
 
 test('the goal appears in the contents only when it is on the page', async ({ page }) => {

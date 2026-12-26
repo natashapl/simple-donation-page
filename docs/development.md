@@ -12,7 +12,7 @@ There is **no server, database or API to run**. Both kinds of page are plain fil
 
 | | Public page | Setup tool |
 |---|---|---|
-| Start | `npm run dev` / `build` | `npm run setup` |
+| Start | `npm run dev` / `build` | `npm run setup` (or `npm run edit`, which starts both) |
 | Config | `astro.config.ts` | `astro.setup.config.ts` |
 | Source | `src/` (`pages/`, `components/`) | `src/setup/` |
 | Output | Static files in `dist/` | Runs locally only; cannot be built |
@@ -27,7 +27,7 @@ site folder ── integrations/site.ts ── virtual:site ── pages/index.a
                  └─ core/config/{load,schema}             └─ core/view.ts, components/
 ```
 
-1. `astro.config.ts` calls `loadSite()` for `SITE_DIR` (default `site/`). Invalid settings or missing files stop here with readable errors.
+1. `astro.config.ts` asks `chooseSite()` (`integrations/site-dir.ts`) which folder to use, then calls `loadSite()` for it. Invalid settings or missing files stop here with readable errors.
 2. `siteIntegration()` generates the `virtual:site` module. It imports **only the files the configuration names**, so other files are never published. It leaves `tracking` out of the exported config, and exports the totals address only for a tracked page. Types are in `src/env.d.ts`.
 3. `core/view.ts` turns settings into exactly what is displayed (formatted money, progress, donor names). Anything it does not return is not rendered.
 4. `pages/index.astro` assembles the components. `layouts/Layout.astro` adds metadata, theme and font tags.
@@ -126,10 +126,12 @@ pages/setup/index.astro   the form (HTML)
 client.ts                 holds the config object; fills and reads the form
   lists.ts                repeated entries (donations, social links)
   photos.ts, story.ts     photo and story editing
+  campaign-updates.ts     the list and editor for campaign updates
 api.ts                    requests to the local server
 server/handler.ts         routes: state, thumbnail, save, photos
 server/security.ts        which requests are allowed
 server/files.ts           all file reading and writing
+server/updates.ts         reading, checking, naming and writing an update's text
 ```
 
 The raw config object is the source of truth. Editing a field writes **only that setting**, so unknown settings survive. `core/config` validates in the browser and again on the server before writing.
@@ -138,7 +140,7 @@ The raw config object is the source of truth. Editing a field writes **only that
 
 - Accept only loopback connections addressed to `localhost` or a loopback address.
 - Require the per-start key, a matching origin and, for changes, a content type that other sites cannot send without permission. No CORS, no framing.
-- Write targets are fixed in `server/files.ts`. **Never write to a path taken from a request.**
+- Write targets are fixed in `server/files.ts`. **Never write to a path taken from a request.** The one exception to a fixed name is an update's file name, which must pass `isUpdateName()` and stay inside `content/updates/`.
 - Never run it with `--host`, build it, or add publishing actions.
 - Save only changed files, back each one up first, replace atomically and report conflicts.
 
@@ -214,11 +216,38 @@ Add a route in `server/handler.ts` that calls `check()` first, with `null` for r
 - No real PayPal button ID, Cash App name or personal data in committed files. Fictional ones start with `FICTIONAL` or `EXAMPLE`.
 - New dependencies need a demonstrated need.
 
+## Which site folder, preview and edit
+
+`chooseSite()` in `src/integrations/site-dir.ts` is the only place that picks the folder. `astro.config.ts` and `astro.setup.config.ts` use it, and `npm run edit` passes its answer to both servers through `SITE_DIR`.
+
+1. `SITE_DIR` when set (`site` is the sample, `private/site` your own page, anything else is custom).
+2. `private/site` when it holds `site.config.json`.
+3. An error when `private/site` exists without one: never the sample.
+4. Otherwise `site`.
+
+CI and a fresh clone have no `private/`, so they get the sample. The demonstration build (`scripts/build-demo.ts`), the test sites and the audit sites all pass `SITE_DIR` themselves. `scripts/deploy.ts` keeps its own stricter rule: `SITE_DIR` or `private/site`, never the sample, and it names the folder to the build explicitly. Do not make any workflow depend on the default when it needs a particular site.
+
+- **`npm run edit`** (`scripts/edit.ts`) finds a free port for each server from 4330 and 4321 upwards, starts the setup tool and a development server on the same folder, tells the setup tool the preview address (`SETUP_PREVIEW_URL`), and stops both on Ctrl+C or when either stops. It is outside the setup tool on purpose: the tool never starts processes, builds or publishes.
+- **`npm run preview`** (`scripts/preview.ts`) shows `dist/` only if the last build recorded the same site folder. Each build writes `.astro/build-info.json` (outside `dist/`, so nothing about your folders is published). A build of another site, or none, is refused; a build older than your files gets a warning.
+- **Development refresh:** `siteIntegration()` invalidates the `virtual:site` module when a file in `content/` is added or removed, and when an update changes, because the title and date are read into that module. `tests/browser/preview-refresh.spec.ts` checks this in a browser.
+
+### Campaign updates in the setup tool
+
+Updates are the individual Markdown files in `content/updates/`. They stay the source of truth: there is no index or database.
+
+- The page sends new updates (no name) and changed ones (a name and the version read) with the ordinary save request, with `deletions` for removals. `planUpdates()` in `server/files.ts` turns them into the same conflict-checked, backed-up, atomic writes as the story. Backups of updates are prefixed `update-`, so they never push out the story's.
+- The file name is the identity. It is chosen once (`newName()`: date and title slug, then `-2`, `-3`), compared without regard to letter case, and never changed by an edit. Requests may only name `*.md` files without folders or a leading dot (`isUpdateName()`).
+- `updateFile()` rewrites only the title and date lines, and only when they changed. Other lines at the top, and the file's line endings, are kept. Files whose title or date cannot be read are listed with a problem and can be repaired.
+- Validation (`checkUpdate()`) runs again on the server. A new empty entry is never reported before the owner chooses Done or Save.
+
 ## Environment variables
 
 | Variable | Used by | Meaning |
 |---|---|---|
-| `SITE_DIR` | dev, build, preview, setup | Site folder (default `site`) |
+| `SITE_DIR` | dev, build, preview, setup, edit | Site folder. Always wins. Without it: `private/site` when it has a `site.config.json`, an error when `private/site` exists without one, otherwise `site` (see below) |
+| `SETUP_PREVIEW_URL` | setup | Where a preview runs, so the setup page can link it. Set by `npm run edit` |
+| `EDIT_NO_BROWSER`, `EDIT_STOP_ON_STDIN_CLOSE` | edit | Do not open a browser; stop when standard input closes (for tests and wrappers) |
+| `BROWSER` | edit | A command to open the two addresses with, instead of the system's default opener |
 | `OUT_DIR` | build | Output folder (default `dist`). On Windows, same drive as the project |
 | `ASTRO_TELEMETRY_DISABLED` | Astro | Set to `1` to turn off Astro's telemetry |
 | `SETUP_CACHE_DIR` | setup | Separate cache, for tests running several servers |
@@ -235,7 +264,7 @@ First time only: `npx playwright install chromium firefox webkit`. Lighthouse al
 | `npm run lighthouse` | Mobile and desktop audits of the sample as a basic and a tracked page, with made-up links and totals. Targets: desktop 100 in all four; mobile performance 90 or higher, the rest 100 |
 | `npm run verify` | All of the above and a build |
 
-Use a terminal without `SITE_DIR` set.
+Every test names its site folder with `SITE_DIR`. `npm run verify` also runs `npm run build` with no `SITE_DIR`, which builds your `private/site` when you have one and the sample in CI. Set `SITE_DIR=site` to build the sample on purpose.
 
 - `tests/fixtures/sites.ts` defines the test sites; `scripts/build-test-sites.ts` writes them to the ignored `.test-sites/`.
 - Ports: 4400, 4405 and 4406 (built sites; the last is the tracked one), 4407 and 4408 (audit of the tracked page and its totals), 4401 (setup page), 4420 upwards (setup servers that save, one per worker).
